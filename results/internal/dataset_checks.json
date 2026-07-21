@@ -1,0 +1,50 @@
+{
+  "n_rows": 184190,
+  "n_columns": 36,
+  "type_counts": {
+    "A": 12064,
+    "B": 5320,
+    "C": 4687,
+    "D": 162119
+  },
+  "leakage_checks": [
+    {
+      "t_target": 12,
+      "target_month": "202001",
+      "feature_target_overlap": [],
+      "pass": true
+    },
+    {
+      "t_target": 16,
+      "target_month": "202005",
+      "feature_target_overlap": [],
+      "pass": true
+    },
+    {
+      "t_target": 24,
+      "target_month": "202101",
+      "feature_target_overlap": [],
+      "pass": true
+    }
+  ],
+  "positive_rate_checks": [
+    {
+      "step": 0,
+      "month": "202001",
+      "n_positive": 3724,
+      "positive_rate": 0.02021825289103643
+    },
+    {
+      "step": 6,
+      "month": "202007",
+      "n_positive": 3318,
+      "positive_rate": 0.018014007275096368
+    },
+    {
+      "step": 12,
+      "month": "202101",
+      "n_positive": 3430,
+      "positive_rate": 0.018622075031217763
+    }
+  ]
+}

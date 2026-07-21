@@ -1,0 +1,43 @@
+# Python/runtime
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# OS/editor noise
+.DS_Store
+.mplconfig/
+src/.mplconfig/
+
+# Raw or external data not included in the review package
+card_transaction_*.csv
+data/card_transaction_*.csv
+data/raw/
+external_data/
+external_validation/
+archive/
+
+# Generated account-level predictions and local working files
+results/internal/predictions/
+*.parquet
+*.csv.gz
+cache/
+tmp/
+
+# Build noise
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+
+# Keep the analysis-ready review panel and split provenance tracked.
+data/card_transaction_SSMD.csv
+data/splits/seed_target_month_splits.csv
+results/factorial/predictions/
