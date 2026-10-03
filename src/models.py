@@ -117,8 +117,11 @@ def predict_lgbm_probability(booster, X: np.ndarray, use_focal: bool) -> np.ndar
 def fit_probability_calibrators(z_val: np.ndarray, y_val: np.ndarray) -> dict:
     """Fit isotonic (on sigmoid probabilities) and Platt (on the raw margin) calibrators.
 
-    Calibrators are fitted only on the inner validation fold, so the held-out test
-    fold never informs the calibration mapping.
+    The supplied validation outcomes retain their observed distribution: neither
+    class nor Type weights are passed to these fits. Class weighting and the
+    focal objective can distort occurrence probabilities before calibration.
+    In the main factorial evaluation, this is the target-month inner fold also
+    used for early stopping. The caller determines the outcome time window.
     """
     from sklearn.isotonic import IsotonicRegression
     from sklearn.linear_model import LogisticRegression
@@ -268,6 +271,12 @@ def train_lgbm_amount_model(
 
 
 def predict_lgbm_amount_model(fitted, X_te: np.ndarray) -> np.ndarray:
+    """Back-transform the fitted amount score using the original clipping rule.
+
+    Huber fitting on log1p amounts followed by expm1 does not generally recover
+    the conditional arithmetic mean. No retransformation correction is applied;
+    its product with occurrence probability is a prioritization score.
+    """
     pred = np.asarray(fitted["model"].predict(X_te), dtype=float)
     target_transform = fitted.get("target_transform", "identity")
     if target_transform == "log1p":

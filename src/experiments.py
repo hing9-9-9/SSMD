@@ -205,6 +205,11 @@ def run_single_config(
     n_steps: int,
     split_map: dict[tuple[int, int], tuple[np.ndarray, np.ndarray]],
 ) -> list[dict]:
+    """Evaluate contemporaneous target-month outcomes across held-out customers.
+
+    Predictors precede the target month; both fitted heads use that month's
+    training-customer outcomes. This is the main cross-customer evaluation.
+    """
     use_focal = config.loss == "focal"
     rng_main = np.random.RandomState(seed)
     rng_val = np.random.RandomState(seed + 1)
@@ -1418,6 +1423,10 @@ def run_factorial_cell_block(
     feature set and reused across gamma levels. The inner fit/validation split is
     deterministic per (seed, step) and shared by every cell, so paired comparisons
     isolate configuration effects.
+
+    Both heads use target-month training-customer outcomes. The occurrence
+    early-stopping fold is reused for unweighted probability calibration, while
+    severity fitting uses positive observations from the outer training sample.
     """
     t_target = INITIAL_WINDOW + step
     month = MONTH_COLS[t_target]

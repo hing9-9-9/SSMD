@@ -12,10 +12,12 @@
 
 from __future__ import annotations
 
+import argparse
 import itertools
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
+from metrics import monitoring_topk_indices
 
 from paths import (  # type: ignore
     DECISION_SUPPORT_DIR,
@@ -50,11 +52,10 @@ RNG = np.random.default_rng(20260612)
 # A. Top-k values incl. HistMean
 # ---------------------------------------------------------------------------
 
-def topk_metrics(score: np.ndarray, y: np.ndarray, is_a: np.ndarray, frac: float) -> dict:
-    n = len(score)
-    k = max(1, int(np.ceil(frac * n)))
-    order = np.argsort(score)[::-1]
-    top = order[:k]
+def topk_metrics(
+    score: np.ndarray, y: np.ndarray, is_a: np.ndarray, frac: float, orig_idx: np.ndarray,
+) -> dict:
+    top = monitoring_topk_indices(score, orig_idx, frac)
     y_pos = np.maximum(y, 0.0)
     total = float(y_pos.sum())
     a_total = float(y_pos[is_a].sum())
@@ -100,7 +101,7 @@ def build_cell_values() -> pd.DataFrame:
 
         for cfg, sc in scores.items():
             for frac in K_FRACS:
-                m = topk_metrics(sc, y, is_a, frac)
+                m = topk_metrics(sc, y, is_a, frac, idx)
                 rows.append({"config": cfg, "seed": seed, "step": step,
                              "month": month, "k_frac": frac, **m})
     return pd.DataFrame(rows)
@@ -257,7 +258,13 @@ def rule_grid_extract() -> pd.DataFrame:
                "queue_frac_mean", "net_utility_mean"]].reset_index(drop=True)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Saved-prediction reanalysis; no model refits.")
+    parser.add_argument(
+        "--topk-only", action="store_true",
+        help="Refresh Table A2 and dependent top-k summaries only.",
+    )
+    args = parser.parse_args(argv)
     print("== A. cell values (incl. HistMean recomputed) ==")
     cells = build_cell_values()
     cells.to_csv(OUT_DIR / "topk_cell_values.csv", index=False)
@@ -276,6 +283,9 @@ def main() -> None:
     el = early_late(cells)
     el.to_csv(OUT_DIR / "early_late_window.csv", index=False)
     print(el.to_string(index=False))
+
+    if args.topk_only:
+        return
 
     print("\n== C/D. factorial calibration checks ==")
     fc = factorial_calibration_checks()

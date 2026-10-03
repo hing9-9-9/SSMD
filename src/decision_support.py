@@ -27,6 +27,7 @@ from metrics import (
     compute_ece,
     compute_mce,
     compute_queue_metrics,
+    monitoring_topk_indices,
 )
 from models import (
     apply_probability_calibration,
@@ -98,11 +99,9 @@ def compute_budgeted_monitoring_values(k_fracs: tuple[float, ...] = (0.05, 0.10)
             n = len(pred)
             total_amount = float(np.sum(np.maximum(y_amount, 0.0)))
             type_a_total = float(np.sum(np.maximum(y_amount[is_type_a], 0.0)))
-            order = np.argsort(score)[::-1]
-
             for frac in k_fracs:
-                k = max(1, int(np.ceil(frac * n)))
-                top = order[:k]
+                top = monitoring_topk_indices(score, pred["orig_idx"].to_numpy(), frac)
+                k = len(top)
                 captured = float(np.sum(np.maximum(y_amount[top], 0.0)))
                 top_type_a = is_type_a[top]
                 type_a_captured = float(np.sum(np.maximum(y_amount[top][top_type_a], 0.0)))
@@ -208,6 +207,7 @@ def compute_budgeted_utility_values(
     recovery_rates: tuple[float, ...] = UTILITY_RECOVERY_RATES,
     review_costs_krw: tuple[float, ...] = UTILITY_REVIEW_COSTS_KRW,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Evaluate illustrative recovery/cost assumptions, not observed recoveries."""
     rows: list[dict] = []
     for recovery_rate in recovery_rates:
         for review_cost in review_costs_krw:
@@ -297,9 +297,10 @@ def _read_prediction_for_ranking(config_id: str, seed: int, step: int) -> pd.Dat
 
 
 def _topk_orig_set(pred: pd.DataFrame, frac: float) -> tuple[set[int], int]:
-    k = max(1, int(np.ceil(float(frac) * len(pred))))
-    top = pred.nlargest(k, "eda_pred")["orig_idx"].astype(int)
-    return set(top.to_list()), k
+    positions = monitoring_topk_indices(
+        pred["eda_pred"].to_numpy(), pred["orig_idx"].to_numpy(), frac,
+    )
+    return set(pred.iloc[positions]["orig_idx"].astype(int)), len(positions)
 
 
 def compute_topk_replacement_values(
@@ -327,11 +328,20 @@ def compute_topk_replacement_values(
             except FileNotFoundError:
                 continue
             cfg_indexed = cfg.set_index("orig_idx")
+            # Table 4 evaluates each full held-out sample. Silently intersecting
+            # samples here would make its captured totals incomparable with A4.
+            if not anchor_indexed.index.is_unique or not cfg_indexed.index.is_unique:
+                raise ValueError("Replacement comparison requires unique orig_idx")
+            if set(anchor_indexed.index) != set(cfg_indexed.index):
+                raise ValueError(f"Mismatched evaluation customers: {config_id}, {seed}, {step}")
             common_idx = anchor_indexed.index.intersection(cfg_indexed.index)
             if len(common_idx) == 0:
                 continue
             anchor_common = anchor_indexed.loc[common_idx].reset_index()
             cfg_common = cfg_indexed.loc[common_idx].reset_index()
+            for column in ("y_amount", "y_binary", "type"):
+                if not np.array_equal(anchor_common[column], cfg_common[column]):
+                    raise ValueError(f"Mismatched {column}: {config_id}, {seed}, {step}")
 
             for frac in k_fracs:
                 anchor_top, k = _topk_orig_set(anchor_common, frac)
@@ -356,6 +366,11 @@ def compute_topk_replacement_values(
                 anchor_only_amount = (
                     float(all_top.loc[anchor_only_list, "y_amount"].clip(lower=0).sum()) if anchor_only_list else 0.0
                 )
+                if len(cfg_only) != len(anchor_only) or not np.isclose(
+                    cfg_captured - anchor_captured, cfg_only_amount - anchor_only_amount,
+                    rtol=0.0, atol=1e-6,
+                ):
+                    raise AssertionError("Captured delta must equal entering minus leaving exposure")
                 cfg_only_frame = all_top.loc[cfg_only_list] if cfg_only_list else all_top.iloc[0:0]
                 anchor_only_frame = all_top.loc[anchor_only_list] if anchor_only_list else all_top.iloc[0:0]
                 cfg_only_type_a = cfg_only_frame[cfg_only_frame["type"].astype(str) == "A"]
@@ -373,6 +388,7 @@ def compute_topk_replacement_values(
                     "k_accounts": int(k),
                     "overlap_n": int(len(overlap)),
                     "overlap_share": float(len(overlap) / k),
+                    # Entering count = leaving count; symmetric difference is 2*n.
                     "replacement_n": int(len(cfg_only)),
                     "replacement_share": float(len(cfg_only) / k),
                     "config_captured_amount_krw": cfg_captured,
@@ -381,6 +397,7 @@ def compute_topk_replacement_values(
                     "config_only_captured_amount_krw": cfg_only_amount,
                     "anchor_only_captured_amount_krw": anchor_only_amount,
                     "replacement_amount_delta_krw": cfg_only_amount - anchor_only_amount,
+                    # Averaged as cell-level ratios below, excluding zero-change NaNs.
                     "replacement_delta_per_account_krw": (
                         (cfg_only_amount - anchor_only_amount) / len(cfg_only) if len(cfg_only) else np.nan
                     ),
@@ -1017,6 +1034,12 @@ def _add_temporal_origin_metadata(
 
 
 def compute_rolling_origin_temporal_validation(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Table A5: uncalibrated fixed-summary models, one seed per origin.
+
+    July 2020--January 2021 test months use only earlier target-month training
+    outcomes and the full customer panel; customers may recur across months.
+    This is distinct from the three-seed Roll_* calibration analysis.
+    """
     panel = build_temporal_stress_panel(df)
     rows: list[dict] = []
     temporal_specs = [
@@ -1686,7 +1709,13 @@ def compute_temporal_calibration_validation(df: pd.DataFrame) -> tuple[pd.DataFr
 
 
 def compute_calibrator_transfer_check() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Deployment-honest calibrator refresh: fit isotonic on previous labeled months only."""
+    """Transfer unweighted isotonic mappings from earlier labeled months.
+
+    Base occurrence and severity predictions retain contemporaneous fitting.
+    Only the calibration mapping is lagged (February 2020--January 2021).
+    Together with Table A5, this supports separate timing checks rather than
+    establishing a fully lagged calibrated monetary routing policy.
+    """
     from sklearn.isotonic import IsotonicRegression
 
     def fit_iso(p: np.ndarray, y: np.ndarray):

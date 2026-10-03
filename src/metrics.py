@@ -8,6 +8,28 @@ import numpy as np
 from data import TYPE_ORDER
 
 
+def monitoring_topk_indices(
+    score: np.ndarray, orig_idx: np.ndarray, frac: float,
+) -> np.ndarray:
+    """Table 4/A2/A4 queue: score descending, unique customer index ascending.
+
+    Customer IDs, not input row order or outcomes, resolve boundary ties.
+    This selector is specific to the fixed-capacity monitoring comparisons.
+    """
+    score = np.asarray(score, dtype=float)
+    orig_idx = np.asarray(orig_idx)
+    if score.ndim != 1 or orig_idx.ndim != 1 or len(score) != len(orig_idx):
+        raise ValueError("score and orig_idx must be aligned one-dimensional arrays")
+    if not 0 < frac <= 1:
+        raise ValueError("frac must be in (0, 1]")
+    if not np.isfinite(score).all() or not np.isfinite(orig_idx).all():
+        raise ValueError("score and orig_idx must be finite")
+    if len(np.unique(orig_idx)) != len(orig_idx):
+        raise ValueError("orig_idx must be unique within an evaluation")
+    k = min(len(score), max(1, int(np.ceil(frac * len(score)))))
+    return np.lexsort((orig_idx, -score))[:k]
+
+
 def compute_all_classification_metrics(
     y_true: np.ndarray,
     y_prob: np.ndarray,
@@ -37,6 +59,8 @@ def compute_all_classification_metrics(
     fpr, tpr, _ = roc_curve(y_true, y_prob)
     ks_stat = float(np.max(tpr - fpr))
 
+    # Descriptive optimum on the evaluated labels, not a validation-selected
+    # operating threshold. Table A7's globalval/thresh columns are separate.
     precision, recall, thresholds = precision_recall_curve(y_true, y_prob)
     f1_arr = 2 * precision * recall / (precision + recall + 1e-10)
     best_idx = int(np.argmax(f1_arr))
