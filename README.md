@@ -1,6 +1,6 @@
 # SSMD Review Package
 
-This private double-anonymized review repository contains the SSMD source code, the de-identified analysis-ready panel, reported-result figures, and aggregate CSV outputs needed to reproduce the reported experiments.
+This repository contains the SSMD source code, the de-identified analysis-ready panel, reported-result figures, and aggregate CSV outputs needed to reproduce the reported experiments.
 
 ## Repository Contents
 
