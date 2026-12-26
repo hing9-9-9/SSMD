@@ -1,0 +1,2 @@
+config,seed,step,auc_check,overall_f1_globalval,overall_f1_pertype,A_f1_globalval,A_f1_pertype
+TP_F20_G0,52.0,6.0,0.8905066476408542,0.4687357691495001,0.4266851151768689,0.4964038676925662,0.4980888014713517

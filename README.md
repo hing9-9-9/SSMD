@@ -1,15 +1,16 @@
 # SSMD Review Package
 
-This repository contains the SSMD source code, the de-identified analysis-ready panel, reported-result figures, and aggregate CSV outputs needed to reproduce the reported experiments.
+This repository contains the SSMD source code, a self-contained runnable synthetic demonstration script (`src/synthetic_demo.py`), reported-result figures, and aggregate CSV outputs needed to reproduce or audit the reported experiments. Restricted institutional panel files are not hosted publicly and are provided only upon reasonable request subject to contractual and privacy restrictions (see below).
 
 ## Repository Contents
 
-- `src/`: source code for data profiling, model experiments, ablations, decision-support analyses, Type A gap analysis, and figure generation.
-- `results/`: tracked aggregate outputs and reported-result figures.
+- `src/`: source code for data profiling, model experiments, ablations, decision-support analyses, Type A gap analysis, figure generation, the standalone synthetic demonstration (`src/synthetic_demo.py`), and Round-2 revision audits (`src/jtaer_r2_revision_experiments.py`, `src/jtaer_r2_stage6b_expanding_summary.py`, `src/jtaer_r2_prof_kim_followup.py`).
+- `results/`: tracked aggregate outputs, reported-result figures, and Round-2 audit outputs (`results/jtaer_r2/`).
 - `docs/DATASET.md`: dataset schema and de-identification notes.
-- `docs/REPRODUCIBILITY_MAP.md`: mapping from reported result families to commands and output files.
+- `docs/REPRODUCIBILITY_MAP.md`: mapping from baseline reported result families to commands and output files.
+- `docs/JTAER_R2_REPRODUCIBILITY.md`: Round-2 table-to-artifact mapping (`Tables 1–10`, `Tables A1–A13`), software versions, seeds, and 36-column feature dictionary.
 
-These two data will be provided upon request.
+These two restricted data files are excluded from the public repository and may be provided by the corresponding author upon reasonable request, subject to institutional disclosure restrictions:
 - `data/card_transaction_SSMD.csv`: de-identified analysis-ready panel.
 - `data/splits/seed_target_month_splits.csv`: seed-target-month split provenance.
 
@@ -63,3 +64,21 @@ Included CSV outputs:
 - `results/ablation/detail.csv`
 - `results/type_a_gap/summary.csv`
 - `results/type_a_gap/detail.csv`
+
+## Round-2 Revision Audits & Synthetic Reproducibility Demo
+
+To verify the full taxonomy, two-part/Tweedie training, isotonic calibration, past-only scaling, and replacement-list audit workflow **without** institutional data, run the standalone synthetic demo:
+
+```bash
+python src/synthetic_demo.py --out results/jtaer_r2/synthetic_demo
+```
+
+With the restricted panel available locally, the Round-2 audit suite reproduces all Round-2 tables under `results/jtaer_r2/` without modifying any original tracked CSVs in `results/`:
+
+```bash
+python src/jtaer_r2_revision_experiments.py --stage all
+python src/jtaer_r2_stage6b_expanding_summary.py
+python src/jtaer_r2_prof_kim_followup.py
+```
+
+See `docs/JTAER_R2_REPRODUCIBILITY.md` for the exact software environment, seeds, 36-column feature dictionary, and complete table-to-artifact mapping (`Tables 1–10`, `Tables A1–A13`).
