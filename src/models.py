@@ -41,7 +41,7 @@ LGBM_REG_PARAMS = {
     "learning_rate": 0.05,
     "n_estimators": 200,
     "random_state": RANDOM_STATE,
-    "huber_delta": 1.0,
+    "alpha": 0.9,
 }
 
 LGBM_REG_COMMON_PARAMS = {
@@ -70,11 +70,24 @@ def _as_float32(x) -> np.ndarray:
     return np.asarray(x, dtype=np.float32)
 
 
-def focal_objective(gamma: float = FOCAL_GAMMA):
+def focal_objective(gamma: float = FOCAL_GAMMA, exact_gradient: bool = False):
+    """Custom LightGBM occurrence objective for focal-style training.
+
+    When ``exact_gradient=False`` (default), uses focal-style gradient reweighting
+    ``g_current = (p - y) * (1 - q)^gamma`` with ``h_proxy = max(p * (1 - p), 1e-6)``.
+    When ``exact_gradient=True``, uses the exact first derivative of the focal loss
+    ``g_exact = (p - y) * (1 - q)^(gamma - 1) * [(1 - q) - gamma * q * log(q)]``
+    with the same positive Hessian approximation ``h_proxy``.
+    Both modes keep custom occurrence gradients unweighted (no sample-weight scaling).
+    """
     def _obj(first, second):
         y, raw_pred = _labels_and_raw_pred(first, second)
         p = np.clip(_sigmoid(raw_pred), 1e-7, 1.0 - 1e-7)
-        grad = (p - y) * ((1.0 - p) ** gamma * y + p**gamma * (1.0 - y))
+        if exact_gradient:
+            q = y * p + (1.0 - y) * (1.0 - p)
+            grad = (p - y) * ((1.0 - q) ** (gamma - 1.0)) * ((1.0 - q) - gamma * q * np.log(q))
+        else:
+            grad = (p - y) * ((1.0 - p) ** gamma * y + p**gamma * (1.0 - y))
         hess = np.maximum(p * (1.0 - p), 1e-6)
         return grad, hess
 
@@ -169,11 +182,12 @@ def train_lgbm_classifier(
     use_focal: bool = True,
     seed: int = RANDOM_STATE,
     focal_gamma: float = FOCAL_GAMMA,
+    exact_focal_gradient: bool = False,
 ):
     params = deepcopy(LGBM_PARAMS)
     if use_focal:
         params = {k: v for k, v in params.items() if k not in ("objective", "metric", "n_estimators", "class_weight")}
-        params["objective"] = focal_objective(focal_gamma)
+        params["objective"] = focal_objective(focal_gamma, exact_gradient=exact_focal_gradient)
         feval = focal_eval(focal_gamma)
     else:
         params = {k: v for k, v in params.items() if k not in ("n_estimators", "class_weight")}
@@ -240,7 +254,7 @@ def train_lgbm_amount_model(
     if objective == "huber":
         params["objective"] = "huber"
         params["metric"] = "mae"
-        params["huber_delta"] = 1.0
+        params["alpha"] = 0.9
     elif objective == "tweedie":
         params["objective"] = "tweedie"
         params["metric"] = "tweedie"
@@ -453,6 +467,7 @@ def predict_arch_a(
     rng: np.random.RandomState,
     severity_head: str = "raw_huber",
     history_X_te: np.ndarray | None = None,
+    exact_focal_gradient: bool = False,
 ) -> tuple[np.ndarray, np.ndarray]:
     sw = get_sample_weights(group_level, types_tr, y_tr_bin)
     fit_idx, val_idx = rolling_split(len(y_tr_bin), rng, train_ratio=0.8, stratify_labels=y_tr_bin)
@@ -464,6 +479,7 @@ def predict_arch_a(
         y_tr_bin[val_idx],
         use_focal=use_focal,
         seed=seed,
+        exact_focal_gradient=exact_focal_gradient,
     )
     p_hat = predict_lgbm_probability(booster, X_te, use_focal)
 

@@ -6,7 +6,7 @@ This document maps the Round-2 revision analyses (December 2026) to executable c
 - **Runtime**: Python `3.13.11`, LightGBM `4.6.0`, scikit-learn `1.8.0`, NumPy `2.3.5`, pandas `2.3.3`, statsmodels, pyarrow, scipy.
 - **Outer split seeds**: `42, 52, 62` across 13 monthly target horizons (`202001`–`202101`, verified byte-for-byte against `data/splits/seed_target_month_splits.csv`).
 - **Bootstrap seeds**: Moving-block bootstrap seed `20261224` (`B = 5,000`, contiguous block lengths `L = 2, 3, 4`); multinomial customer-cluster bootstrap seed `20261225` (`B = 500`, `Multinomial(184190, 1/184190)` weights held fixed across all months, seeds, and models).
-- **LightGBM baseline hyperparameters** (Section 4.2): `learning_rate = 0.05`, `max_depth = 5`, `num_leaves = 31`, `n_estimators = 200`, occurrence early-stopping patience `20` (80/20 inner split), focal `gamma = 2.0` (and `0.5`) with Hessian $\max(p(1-p), 10^{-6})$ (unweighted custom focal occurrence objective; normalized inverse-class / Type-frequency weights apply to built-in BCE occurrence heads and to `G1`/`G2` positive-amount severity heads), Huber severity `huber_delta = 1.0` on `log1p(Y)` clipped to `[0, q_{0.995}(log1p(Y)) + 0.5]`, direct two-part Tweedie severity `variance_power = 1.5` (LightGBM built-in log link fitted directly on untransformed positive balances `Y > 0`).
+- **LightGBM baseline hyperparameters** (Section 4.2): `learning_rate = 0.05`, `max_depth = 5`, `num_leaves = 31`, `n_estimators = 200`, occurrence early-stopping patience `20` (80/20 inner split monitoring validation mean focal loss `focal_eval`), baseline focal occurrence training via **focal-style gradient reweighting** `g_current = (p - y) * (1 - q)^gamma` (`exact_gradient=False`, default) with positive Hessian approximation `h_proxy = max(p * (1 - p), 1e-6)` and unweighted custom focal gradients (normalized inverse-class / Type-frequency weights apply to built-in BCE occurrence heads and to `G1`/`G2` positive-amount severity heads); exact first-derivative sensitivity via **exact focal gradient with the same Hessian approximation** (`exact_gradient=True`, `g_exact = (p - y) * (1 - q)^(gamma - 1) * [(1 - q) - gamma * q * log(q)]`, same `h_proxy`); Huber severity `alpha = 0.9` (LightGBM 4.6.0 default Huber transition threshold, explicitly set in the Huber branch) on `log1p(Y)` clipped to `[0, q_{0.995}(log1p(Y)) + 0.5]`; direct two-part Tweedie severity `variance_power = 1.5` (LightGBM built-in log link fitted directly on untransformed positive balances `Y > 0`).
 
 ## Executable Commands
 ```bash
@@ -21,6 +21,9 @@ python src/jtaer_r2_stage6b_expanding_summary.py
 
 # 4. Chronological external-flag paired comparison (Table 9 + Table A13), 39-split F1 reconciliation (Table A11), and Tweedie log-link check
 python src/jtaer_r2_prof_kim_followup.py
+
+# 5. Huber alpha=0.9 raw-data audit, 30-combo focal derivative verification, and 13m + 7m exact-focal-gradient comparison (Table A14)
+python src/jtaer_r2_focal_huber_audit.py
 ```
 
 ## 36-Column Panel Feature Dictionary (`data/card_transaction_SSMD.csv`)
@@ -32,7 +35,7 @@ python src/jtaer_r2_prof_kim_followup.py
 | `delinq_202001` .. `delinq_202101` (13) | Evaluation targets & lagged predictors | Target month `t` balance `Y_t` (0-inflated stock) and strictly pre-target lagged internal balances `201901..(t-1)`. |
 | `cb_flag_1` .. `cb_flag_7` (7) | Static external snapshot (`201912` cutoff, `202001` extract) | Generalized names for the seven external adverse-signal fields in **Table A1** (`kfb_nice`, `kfb_1y`, `nice_1y`, `nice_30`, `nice_60`, `nice_90`, `nice_day`); externally flagged if any field `> 0`. |
 
-## Final Manuscript Table-to-Artifact Mapping (`main.pdf` & `main_clean.pdf`, 38 pp.)
+## Final Manuscript Table-to-Artifact Mapping (`main.pdf` & `main_clean.pdf`, 39 pp.)
 - **Table 1** (p. 8), **Table A1** (p. 27, Appendix A.1 field definitions for `cb_flag_1`..`cb_flag_7`), & **Table A2** (p. 28, Appendix A.1): `results/data_profile/summary.csv`, `results/jtaer_r2/01b_leakage_audit_13m.csv`, `results/jtaer_r2/01_leakage_and_jan_exclusion.csv` (13-month temporal-alignment/split-disjointness audit & `202002–202101` Jan-exclusion sensitivity).
 - **Table 2** (p. 10) & **Table 10** (p. 23): Conceptual synthesis tables (risk-intelligence objects and empirical-to-governance synthesis; no standalone CSV artifact).
 - **Table 3** (p. 12) & **Table 5** (p. 17): `results/internal/summary.csv`, `results/factorial/summary.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` (overall & Type A rare-event AP alongside `HistMean` benchmark row).
@@ -50,3 +53,4 @@ python src/jtaer_r2_prof_kim_followup.py
 - **Table A11** (p. 32, Appendix A.8): `results/internal/summary.csv`, `results/jtaer_r2/02b_table_a8_f1.csv`, & `results/jtaer_r2/02c_f1_protocol_reconciliation.csv` (complete overall & Type A validation-selected F1 under the identical nested out-of-fold protocol for `TP_F20_G0`, `TP_F20_G1`, and `TP_F20_G2`).
 - **Table A12** (p. 33, Appendix A.9): `results/jtaer_r2/08_hyperparam_depth_sensitivity.csv` (Panel A: depths `4/15`, `5/31`, `6/63`) & `05_disjoint_es_cal_3way.csv` (Panel B: customer-disjoint `60/10/10` vs. shared `64/16` inner split).
 - **Table A13** (p. 34, Appendix A.10): `results/jtaer_r2/06f_chronological_flg_monthly_paired.csv` & `06g_chronological_flg_cell_detail.csv` (7-month paired `TP_F20_Flg − TP_F20_G1` chronological differences under `none` and `lag_iso`, plus 9-column external-encoding check).
+- **Table A14** (p. 35, Appendix A.11): `results/jtaer_r2/09a_huber_alpha_verification.csv` (Huber `alpha = 0.9` raw-data verification), `09b_focal_gradient_verification.csv` (30-combination central finite-difference verification), `09c/09d/09e_contemp13m_focal_grad_*.csv` (13-month 39-split exact-focal-gradient comparison), & `09f/09g/09h/09i_chrono7m_*.csv` (7-month chronological `TP_F20_G1` vs. `TP_F20_Flg` exact-focal-gradient comparison).

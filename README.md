@@ -4,11 +4,11 @@ This repository contains the SSMD source code, a self-contained runnable synthet
 
 ## Repository Contents
 
-- `src/`: source code for data profiling, model experiments, ablations, decision-support analyses, Type A gap analysis, figure generation, the standalone synthetic demonstration (`src/synthetic_demo.py`), and Round-2 revision audits (`src/jtaer_r2_revision_experiments.py`, `src/jtaer_r2_stage6b_expanding_summary.py`, `src/jtaer_r2_prof_kim_followup.py`).
+- `src/`: source code for data profiling, model experiments, ablations, decision-support analyses, Type A gap analysis, figure generation, the standalone synthetic demonstration (`src/synthetic_demo.py`), and Round-2 revision audits (`src/jtaer_r2_revision_experiments.py`, `src/jtaer_r2_stage6b_expanding_summary.py`, `src/jtaer_r2_prof_kim_followup.py`, `src/jtaer_r2_focal_huber_audit.py`).
 - `results/`: tracked aggregate outputs, reported-result figures, and Round-2 audit outputs (`results/jtaer_r2/`).
 - `docs/DATASET.md`: dataset schema and de-identification notes.
 - `docs/REPRODUCIBILITY_MAP.md`: mapping from baseline reported result families to commands and output files.
-- `docs/JTAER_R2_REPRODUCIBILITY.md`: Round-2 table-to-artifact mapping (`Tables 1–10`, `Tables A1–A13`), software versions, seeds, and 36-column feature dictionary.
+- `docs/JTAER_R2_REPRODUCIBILITY.md`: Round-2 table-to-artifact mapping (`Tables 1–10`, `Tables A1–A14`), software versions, seeds, Huber `alpha = 0.9` / focal gradient mode options, and 36-column feature dictionary.
 
 These two restricted data files are excluded from the public repository and may be provided by the corresponding author upon reasonable request, subject to institutional disclosure restrictions:
 - `data/card_transaction_SSMD.csv`: de-identified analysis-ready panel.
@@ -79,6 +79,7 @@ With the restricted panel available locally, the Round-2 audit suite reproduces 
 python src/jtaer_r2_revision_experiments.py --stage all
 python src/jtaer_r2_stage6b_expanding_summary.py
 python src/jtaer_r2_prof_kim_followup.py
+python src/jtaer_r2_focal_huber_audit.py
 ```
 
-See `docs/JTAER_R2_REPRODUCIBILITY.md` for the exact software environment, seeds, 36-column feature dictionary, and complete table-to-artifact mapping (`Tables 1–10`, `Tables A1–A13`).
+Both occurrence focal gradient modes are selectable via `focal_objective(gamma, exact_gradient=False)` (default: `focal-style gradient reweighting`) vs. `exact_gradient=True` (`exact focal gradient with the same Hessian approximation`), with LightGBM Huber `alpha = 0.9` explicitly set inside the Huber branch. See `docs/JTAER_R2_REPRODUCIBILITY.md` for the exact software environment, seeds, 36-column feature dictionary, and complete table-to-artifact mapping (`Tables 1–10`, `Tables A1–A14`).

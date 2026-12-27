@@ -181,6 +181,7 @@ def train_lgbm_classifier_custom(
     focal_gamma: float = 2.0,
     max_depth: int = 5,
     num_leaves: int = 31,
+    exact_focal_gradient: bool = False,
 ):
     params = {
         "verbosity": -1,
@@ -193,7 +194,7 @@ def train_lgbm_classifier_custom(
         "n_jobs": -1,
     }
     if use_focal:
-        params["objective"] = focal_objective(focal_gamma)
+        params["objective"] = focal_objective(focal_gamma, exact_gradient=exact_focal_gradient)
         feval = focal_eval(focal_gamma)
     else:
         params["objective"] = "binary"
@@ -240,7 +241,7 @@ def train_lgbm_amount_custom(
     if objective == "huber":
         params["objective"] = "huber"
         params["metric"] = "mae"
-        params["huber_delta"] = 1.0
+        params["alpha"] = 0.9
     elif objective == "tweedie":
         params["objective"] = "tweedie"
         params["metric"] = "tweedie"

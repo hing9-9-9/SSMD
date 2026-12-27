@@ -1,0 +1,7 @@
+pipeline,function,config,seed,step,month,dump_alpha_legacy,dump_alpha_explicit_09,dump_alpha_explicit_10,max_abs_diff_alpha09_vs_legacy_krw,max_abs_diff_alpha10_vs_legacy_krw,max_abs_diff_alpha09_vs_saved_parquet_krw
+main_contemporaneous,models.train_lgbm_amount_model,A_Focal_G0,42,6,202007,[alpha: 0.9],[alpha: 0.9],[alpha: 1],0.0,12434620.80314938,0.0
+main_contemporaneous,models.train_lgbm_amount_model,A_Focal_G1,42,6,202007,[alpha: 0.9],[alpha: 0.9],[alpha: 1],0.0,7692366.408197459,0.0
+main_contemporaneous,models.train_lgbm_amount_model,A_Focal_G0,52,12,202101,[alpha: 0.9],[alpha: 0.9],[alpha: 1],0.0,19485755.805105455,0.0
+main_contemporaneous,models.train_lgbm_amount_model,A_Focal_G1,52,12,202101,[alpha: 0.9],[alpha: 0.9],[alpha: 1],0.0,36052280.672347054,0.0
+chronological_expanding,jtaer_r2_revision_experiments.train_lgbm_amount_custom,TP_F20_G1_chrono,42,6,202007,[alpha: 0.9],[alpha: 0.9],[alpha: 1],0.0,13566396.703310817,
+chronological_expanding,jtaer_r2_revision_experiments.train_lgbm_amount_custom,TP_F20_G1_chrono,52,12,202101,[alpha: 0.9],[alpha: 0.9],[alpha: 1],0.0,11683433.266576007,
