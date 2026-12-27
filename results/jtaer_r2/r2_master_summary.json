@@ -210,9 +210,9 @@
         "coef_type_a": 0.16101964495783855,
         "se_type_a": 0.025611340832159865,
         "p_value": 3.2356620893668023e-10,
-        "or_type_a": NaN,
-        "or_ci_lo": NaN,
-        "or_ci_hi": NaN
+        "or_type_a": null,
+        "or_ci_lo": null,
+        "or_ci_hi": null
       },
       {
         "model": "log_amount_ols_positive_rows",
@@ -222,9 +222,9 @@
         "coef_type_a": -0.3001191813980799,
         "se_type_a": 0.0220520541971385,
         "p_value": 3.512597023152371e-42,
-        "or_type_a": NaN,
-        "or_ci_lo": NaN,
-        "or_ci_hi": NaN
+        "or_type_a": null,
+        "or_ci_lo": null,
+        "or_ci_hi": null
       },
       {
         "model": "occurrence_logit",
@@ -246,9 +246,9 @@
         "coef_type_a": 0.16101964495783855,
         "se_type_a": 0.03324180434062193,
         "p_value": 1.2732141312696157e-06,
-        "or_type_a": NaN,
-        "or_ci_lo": NaN,
-        "or_ci_hi": NaN
+        "or_type_a": null,
+        "or_ci_lo": null,
+        "or_ci_hi": null
       },
       {
         "model": "log_amount_ols_positive_rows",
@@ -258,9 +258,9 @@
         "coef_type_a": -0.3001191813980799,
         "se_type_a": 0.03238884148436813,
         "p_value": 1.9302440193704184e-20,
-        "or_type_a": NaN,
-        "or_ci_lo": NaN,
-        "or_ci_hi": NaN
+        "or_type_a": null,
+        "or_ci_lo": null,
+        "or_ci_hi": null
       }
     ],
     "g0_matched": [
@@ -329,7 +329,7 @@
         "train_start": "202001",
         "auc": 0.8865836007752312,
         "ap": 0.3188692300410727,
-        "ece_width": NaN,
+        "ece_width": null,
         "amount_ratio": 1.0596175949443105,
         "mae": 104915.7073037837,
         "cap5_share": 0.8507365962494814,
@@ -842,7 +842,7 @@
         "model": "TP_BCE_G0",
         "grad_mode": "bce_anchor",
         "calibration": "none",
-        "best_iteration": NaN,
+        "best_iteration": null,
         "auc": 0.88841736457443,
         "ap": 0.41727261479461586,
         "ece_width": 0.20916423812027718,

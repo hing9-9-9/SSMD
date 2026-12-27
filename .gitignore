@@ -37,7 +37,7 @@ tmp/
 *.out
 *.synctex.gz
 
-# Keep the analysis-ready review panel and split provenance tracked.
+# Exclude restricted institutional panel, split provenance, and factorial predictions.
 data/card_transaction_SSMD.csv
 data/splits/seed_target_month_splits.csv
 results/factorial/predictions/
