@@ -1110,7 +1110,7 @@ def compute_rolling_origin_temporal_validation(df: pd.DataFrame) -> tuple[pd.Dat
 def collect_existing_paired_statistical_tests() -> tuple[pd.DataFrame, pd.DataFrame]:
     root = _prediction_root()
     sources = [
-        ("model", root / "model" / "summary.csv"),
+        ("internal", root / "internal" / "summary.csv"),
         ("ablation", root / "ablation" / "summary.csv"),
     ]
     frames = []

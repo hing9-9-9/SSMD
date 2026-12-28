@@ -405,40 +405,183 @@ def build_tie_break_audit() -> pd.DataFrame:
             legacy_rel_csv="ablation/summary.csv",
         )
 
-    # 6. Key Round-2 queue checks (Tables 6, 9, A14)
-    check_cell(
-        table_id="Table 6",
-        model_label="TP_F20i_G1 + TweedieSev (12m)",
-        metric="Top-10% Type A missed (KRW M)",
-        rel_csv="jtaer_r2/03b_severity_alternatives.csv",
-        filters={"window": "common_12m_202002_202101", "model": "TP_F20i_G1_TweedieSev_Unw"},
-        value_col="a_miss10_krw",
-        scale=1e-6,
-        decimals=1,
-        manuscript_value=17.8,
-    )
-    check_cell(
-        table_id="Table 9",
-        model_label="TP_F20_G1 (lag_iso)",
-        metric="Top-10% Type A missed (KRW M)",
-        rel_csv="jtaer_r2/06e_chronological_flg_summary.csv",
-        filters={"model": "TP_F20_G1", "calibration": "lag_iso"},
-        value_col="a_miss10_krw",
-        scale=1e-6,
-        decimals=1,
-        manuscript_value=126.8,
-    )
-    check_cell(
-        table_id="Table 9",
-        model_label="TP_F20_Flg (+7 ext., lag_iso)",
-        metric="Top-10% Type A missed (KRW M)",
-        rel_csv="jtaer_r2/06e_chronological_flg_summary.csv",
-        filters={"model": "TP_F20_Flg", "calibration": "lag_iso"},
-        value_col="a_miss10_krw",
-        scale=1e-6,
-        decimals=1,
-        manuscript_value=131.0,
-    )
+    # 6. Table A7 (results/decision_support/summary.csv -> topk_replacement_value & utility_key)
+    ta7_specs = [
+        (0.05, "A_Focal_G0", "TP_F20_G0", 6.83, 125.8, 12.3, 9.0, 6.3),
+        (0.05, "A_Focal_G2", "TP_F20_G2", 11.76, 216.6, 15.3, 8.3, 3.1),
+        (0.05, "HistoryMean", "HistMean", 18.49, 340.6, 21.5, 6.7, 36.3),
+        (0.05, "LASSO_two_part", "Lasso", 14.64, 269.6, -29.7, -12.8, -17.9),
+        (0.10, "A_Focal_G0", "TP_F20_G0", 8.29, 305.6, -2.9, -1.5, -1.3),
+        (0.10, "A_Focal_G2", "TP_F20_G2", 21.99, 810.0, -3.4, -0.6, -25.7),
+        (0.10, "HistoryMean", "HistMean", 8.27, 304.8, 16.6, 5.5, 16.2),
+        (0.10, "LASSO_two_part", "Lasso", 8.88, 327.2, -43.4, -19.2, -28.6),
+    ]
+    for frac, cid, label, repl_pct, changed_n, exp_d, rec_k, ta_d in ta7_specs:
+        pct = int(round(frac * 100))
+        flt_v = {"source_table": "topk_replacement_value", "config_id": cid, "k_frac": frac}
+        flt_u = {"source_table": "topk_replacement_utility_key", "config_id": cid, "k_frac": frac}
+        check_cell(
+            table_id="Table A7",
+            model_label=f"{label} (Top {pct}%)",
+            metric="Queue replaced (%)",
+            rel_csv="decision_support/summary.csv",
+            filters=flt_v,
+            value_col="replacement_share_mean",
+            scale=100.0,
+            decimals=2,
+            manuscript_value=repl_pct,
+            legacy_rel_csv="decision_support/summary.csv",
+        )
+        check_cell(
+            table_id="Table A7",
+            model_label=f"{label} (Top {pct}%)",
+            metric="Changed customers (n)",
+            rel_csv="decision_support/summary.csv",
+            filters=flt_v,
+            value_col="replacement_n_mean",
+            scale=1.0,
+            decimals=1,
+            manuscript_value=changed_n,
+            legacy_rel_csv="decision_support/summary.csv",
+        )
+        check_cell(
+            table_id="Table A7",
+            model_label=f"{label} (Top {pct}%)",
+            metric="Exposure delta (KRW M)",
+            rel_csv="decision_support/summary.csv",
+            filters=flt_v,
+            value_col="delta_captured_amount_krw_mean",
+            scale=1e-6,
+            decimals=1,
+            manuscript_value=exp_d,
+            legacy_rel_csv="decision_support/summary.csv",
+        )
+        check_cell(
+            table_id="Table A7",
+            model_label=f"{label} (Top {pct}%)",
+            metric="Recovered delta/customer (KRW K)",
+            rel_csv="decision_support/summary.csv",
+            filters=flt_u,
+            value_col="expected_replacement_value_per_changed_account_krw_mean",
+            scale=1e-3,
+            decimals=1,
+            manuscript_value=rec_k,
+            legacy_rel_csv="decision_support/summary.csv",
+        )
+        check_cell(
+            table_id="Table A7",
+            model_label=f"{label} (Top {pct}%)",
+            metric="Type A replacement delta (KRW M)",
+            rel_csv="decision_support/summary.csv",
+            filters=flt_v,
+            value_col="replacement_type_a_amount_delta_krw_mean",
+            scale=1e-6,
+            decimals=1,
+            manuscript_value=ta_d,
+            legacy_rel_csv="decision_support/summary.csv",
+        )
+
+    # 7. Table 6 (results/jtaer_r2/03b_severity_alternatives.csv, common 12m window)
+    t6_specs = [
+        ("TP_F20i_G1_LogHuber", "TP_F20i_G1 (log-Huber)", 85.45, 30.2),
+        ("TP_F20i_G1_Lag1Scale", "TP_F20i_G1 + Lag-1 scale", 85.45, 30.2),
+        ("TP_F20i_G1_ExpScale", "TP_F20i_G1 + Exp. scale", 85.45, 30.2),
+        ("TP_F20i_G1_TweedieSev_Unw", "TP_F20i_G1 + Two-part Tweedie sev.", 85.49, 17.8),
+        ("TP_F20i_G1_L2Smear_Unw", "TP_F20i_G1 + Log-L2 Duan smearing", 84.86, 32.4),
+        ("OS_Tweedie_G0", "One-stage Tweedie", 85.27, 24.7),
+        ("HistMean", "HistMean", 85.82, 19.3),
+    ]
+    for model_key, label, c5_ms, m10_ms in t6_specs:
+        flt = {"window": "common_12m_202002_202101", "model": model_key}
+        check_cell(
+            table_id="Table 6",
+            model_label=label,
+            metric="Capture@5 (%)",
+            rel_csv="jtaer_r2/03b_severity_alternatives.csv",
+            filters=flt,
+            value_col="cap5_share",
+            scale=100.0,
+            decimals=2,
+            manuscript_value=c5_ms,
+        )
+        check_cell(
+            table_id="Table 6",
+            model_label=label,
+            metric="Type A missed@10 (KRW M)",
+            rel_csv="jtaer_r2/03b_severity_alternatives.csv",
+            filters=flt,
+            value_col="a_miss10_krw",
+            scale=1e-6,
+            decimals=1,
+            manuscript_value=m10_ms,
+        )
+
+    # 8. Table 9 (results/jtaer_r2/06c & 06e chronological benchmark, all 15 rows)
+    t9_specs = [
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_BCE_G0", "none", "202001", "TP_BCE_G0 (none)", 85.54, 548.0, 91.15, 139.8),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_BCE_G0", "lag_iso", "202001", "TP_BCE_G0 (lag_iso)", 86.49, 477.3, 91.03, 134.8),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G0", "none", "202001", "TP_F20_G0 (none)", 85.62, 544.3, 91.21, 140.4),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G0", "lag_iso", "202001", "TP_F20_G0 (lag_iso)", 86.63, 463.7, 91.42, 126.8),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G1", "none", "202001", "TP_F20_G1 (none)", 85.71, 537.9, 90.82, 174.6),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G1", "lag_iso", "202001", "TP_F20_G1 (lag_iso)", 86.61, 468.2, 91.42, 126.8),
+        ("jtaer_r2/06e_chronological_flg_summary.csv", "TP_F20_Flg", "none", "202001", "TP_F20_Flg (+7 ext., none)", 85.71, 539.3, 91.02, 176.6),
+        ("jtaer_r2/06e_chronological_flg_summary.csv", "TP_F20_Flg", "lag_iso", "202001", "TP_F20_Flg (+7 ext., lag_iso)", 86.78, 437.4, 91.50, 131.0),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G1", "lag_iso", "202002_noJan", "TP_F20_G1 (no Jan, lag_iso)", 86.71, 456.1, 91.42, 125.4),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G1_LagScale", "lag_iso_scale", "202001", "TP_F20_G1 + LagScale", 86.61, 468.2, 91.42, 126.8),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G1_TweedieSev", "lag_iso", "202001", "TP_F20_G1 + TweedieSev", 86.62, 449.4, 91.52, 115.5),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G2", "none", "202001", "TP_F20_G2 (none)", 85.71, 539.7, 91.13, 184.4),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "TP_F20_G2", "lag_iso", "202001", "TP_F20_G2 (lag_iso)", 86.81, 458.1, 91.50, 126.2),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "OS_Tweedie_G0", "none", "202001", "One-stage Tweedie", 85.80, 512.5, 90.99, 169.4),
+        ("jtaer_r2/06c_chronological_expanding_summary.csv", "HistMean", "none", "202001", "HistMean", 85.72, 440.9, 91.36, 114.2),
+    ]
+    for rel_csv, m_key, cal, ts, label, c5, m5, c10, m10 in t9_specs:
+        flt = {"model": m_key, "calibration": cal, "train_start": ts}
+        check_cell(table_id="Table 9", model_label=label, metric="Cap@5 (%)", rel_csv=rel_csv, filters=flt, value_col="cap5_share", scale=100.0, decimals=2, manuscript_value=c5)
+        check_cell(table_id="Table 9", model_label=label, metric="A-miss@5 (KRW M)", rel_csv=rel_csv, filters=flt, value_col="a_miss5_krw", scale=1e-6, decimals=1, manuscript_value=m5)
+        check_cell(table_id="Table 9", model_label=label, metric="Cap@10 (%)", rel_csv=rel_csv, filters=flt, value_col="cap10_share", scale=100.0, decimals=2, manuscript_value=c10)
+        check_cell(table_id="Table 9", model_label=label, metric="A-miss@10 (KRW M)", rel_csv=rel_csv, filters=flt, value_col="a_miss10_krw", scale=1e-6, decimals=1, manuscript_value=m10)
+
+    # 9. Table A9 (results/jtaer_r2/04_subperiod_drift_6v7.csv, all 10 rows)
+    ta9_specs = [
+        ("early_6m_202001_202006", "TP_BCE_G0", "Early 6m TP_BCE_G0", 86.27, 18.8),
+        ("early_6m_202001_202006", "TP_F20_G0", "Early 6m TP_F20_G0", 86.51, 22.5),
+        ("early_6m_202001_202006", "TP_F20_G2", "Early 6m TP_F20_G2", 86.58, 43.5),
+        ("early_6m_202001_202006", "TP_F20i_G1", "Early 6m TP_F20i_G1", 86.49, 9.2),
+        ("early_6m_202001_202006", "HistMean", "Early 6m HistMean", 86.74, 8.5),
+        ("late_7m_202007_202101", "TP_BCE_G0", "Late 7m TP_BCE_G0", 85.12, 47.1),
+        ("late_7m_202007_202101", "TP_F20_G0", "Late 7m TP_F20_G0", 85.70, 46.3),
+        ("late_7m_202007_202101", "TP_F20_G2", "Late 7m TP_F20_G2", 85.75, 73.7),
+        ("late_7m_202007_202101", "TP_F20i_G1", "Late 7m TP_F20i_G1", 85.45, 43.9),
+        ("late_7m_202007_202101", "HistMean", "Late 7m HistMean", 85.91, 25.9),
+    ]
+    for period, m_key, label, c5, m10 in ta9_specs:
+        flt = {"period": period, "model": m_key}
+        check_cell(table_id="Table A9", model_label=label, metric="Capture@5 (%)", rel_csv="jtaer_r2/04_subperiod_drift_6v7.csv", filters=flt, value_col="cap5_share", scale=100.0, decimals=2, manuscript_value=c5)
+        check_cell(table_id="Table A9", model_label=label, metric="A-miss@10 (KRW M)", rel_csv="jtaer_r2/04_subperiod_drift_6v7.csv", filters=flt, value_col="a_miss10_krw", scale=1e-6, decimals=1, manuscript_value=m10)
+
+    # 10. Table A12 Panel A (results/jtaer_r2/08_hyperparam_depth_sensitivity.csv, all 12 rows)
+    ta12a_specs = [
+        ("TP_BCE_G0", 4, 85.67, 131.3, 28.6),
+        ("TP_BCE_G0", 5, 85.54, 132.5, 31.6),
+        ("TP_BCE_G0", 6, 85.47, 133.6, 25.6),
+        ("TP_F20_G0", 4, 86.12, 125.6, 30.7),
+        ("TP_F20_G0", 5, 86.06, 127.1, 34.8),
+        ("TP_F20_G0", 6, 86.02, 128.8, 37.8),
+        ("TP_F20_G1", 4, 86.33, 121.1, 29.9),
+        ("TP_F20_G1", 5, 86.26, 121.0, 32.9),
+        ("TP_F20_G1", 6, 86.03, 124.7, 36.8),
+        ("TP_F20_G2", 4, 86.14, 132.8, 56.8),
+        ("TP_F20_G2", 5, 86.07, 133.6, 61.5),
+        ("TP_F20_G2", 6, 85.96, 133.1, 59.4),
+    ]
+    for m_key, depth, c5, m5, m10 in ta12a_specs:
+        flt = {"model": m_key, "max_depth": depth}
+        lbl = f"{m_key} (depth {depth})"
+        check_cell(table_id="Table A12A", model_label=lbl, metric="Capture@5 (%)", rel_csv="jtaer_r2/08_hyperparam_depth_sensitivity.csv", filters=flt, value_col="cap5_share", scale=100.0, decimals=2, manuscript_value=c5)
+        check_cell(table_id="Table A12A", model_label=lbl, metric="A-miss@5 (KRW M)", rel_csv="jtaer_r2/08_hyperparam_depth_sensitivity.csv", filters=flt, value_col="a_miss5_krw", scale=1e-6, decimals=1, manuscript_value=m5)
+        check_cell(table_id="Table A12A", model_label=lbl, metric="A-miss@10 (KRW M)", rel_csv="jtaer_r2/08_hyperparam_depth_sensitivity.csv", filters=flt, value_col="a_miss10_krw", scale=1e-6, decimals=1, manuscript_value=m10)
+
+    # 11. Table A14 Panel B exact-gradient key queue checks
     check_cell(
         table_id="Table A14",
         model_label="TP_F20_G1 (exact, lag_iso)",

@@ -42,7 +42,7 @@ Optional fast (<10s) standalone synthetic smoke test verifying the full taxonomy
 python src/synthetic_demo.py --out results/jtaer_r2/synthetic_demo
 ```
 
-- **Generated files (optional smoke test):** `results/jtaer_r2/synthetic_demo/summary.csv`, `results/jtaer_r2/synthetic_demo/replacement_audit.csv`
+- **Generated files (optional smoke test):** `results/jtaer_r2/synthetic_demo/synthetic_taxonomy.csv`, `results/jtaer_r2/synthetic_demo/synthetic_audit_summary.csv`
 
 ### 2. Public Data Loading & 39-Split Provenance Verification
 
@@ -133,10 +133,10 @@ python src/jtaer_r2_dec28_audit.py
 ```
 
 - **Generated files under `results/jtaer_r2/`:**
-  - From 6a: `01_leakage_and_jan_exclusion.csv`, `01b_leakage_audit_13m.csv`, `02_rare_event_ap_and_f1.csv`, `02b_table_a8_f1.csv`, `03_monetary_calibration_disaggregated.csv`, `03b_severity_alternatives.csv`, `03b_severity_alternatives_detail.csv`, `04_subperiod_drift_6v7.csv`, `04b_subperiod_panel_stats.csv`, `05_disjoint_es_cal_3way.csv`, `06_chronological_rolling_validation.csv`, `07_dependence_inference.csv`, `07b_table_a2_clustered.csv`, `07c_g0_external_matched.csv`, `08_hyperparam_depth_sensitivity.csv`, `r2_master_summary.json`
+  - From 6a: `01_leakage_and_jan_exclusion.csv`, `01b_leakage_audit_13m.csv`, `02_rare_event_ap_and_f1.csv`, `02b_table_a8_f1.csv`, `03_monetary_calibration_disaggregated.csv`, `03b_severity_alternatives.csv`, `03b_severity_alternatives_detail.csv`, `04_subperiod_drift_6v7.csv`, `04b_subperiod_panel_stats.csv`, `05_disjoint_es_cal_3way.csv`, `06_chronological_rolling_validation.csv`, `06b_chronological_monthly.csv`, `07_dependence_inference.csv`, `07b_table_a2_clustered.csv`, `07c_g0_external_matched.csv`, `08_hyperparam_depth_sensitivity.csv`, `r2_master_summary.json`
   - From 6b: `06c_chronological_expanding_summary.csv`, `06d_chronological_expanding_monthly.csv`
-  - From 6c: `02c_f1_protocol_reconciliation.csv`, `06e_chronological_flg_summary.csv`, `06f_chronological_flg_monthly_paired.csv`, `06g_chronological_flg_cell_detail.csv`, `06h_tweedie_link_verification.json`
-  - From 6d: `09a_huber_alpha_verification.csv`, `09b_focal_gradient_verification.csv`, `09c_contemp13m_focal_grad_cells.csv`, `09d_contemp13m_focal_grad_monthly_paired.csv`, `09e_contemp13m_focal_grad_summary.csv`, `09f_chrono7m_focal_grad_summary.csv`, `09g_chrono7m_focal_grad_paired_grad.csv`, `09h_chrono7m_focal_grad_paired_flg.csv`, `09i_chrono7m_focal_grad_cells.csv`
+  - From 6c: `02b_table_a8_f1.csv`, `02c_f1_protocol_reconciliation.csv`, `06e_chronological_flg_summary.csv`, `06f_chronological_flg_monthly_paired.csv`, `06g_chronological_flg_cell_detail.csv` (Tweedie log-link verification runs as an in-process assertion)
+  - From 6d: `09a_huber_alpha_verification.csv`, `09b_focal_gradient_verification.csv`, `09c_contemp13m_focal_grad_cells.csv`, `09d_contemp13m_focal_grad_summary.csv`, `09e_contemp13m_focal_grad_monthly_paired.csv`, `09f_chrono7m_focal_grad_summary.csv`, `09g_chrono7m_within_model_monthly.csv`, `09h_chrono7m_flg_minus_g1_monthly.csv`, `09i_chrono7m_focal_grad_cells.csv` (and updates `r2_master_summary.json`)
   - From 6e: `10a_manuscript_tie_break_audit.csv` (dynamically reads primary CSVs under `results/`, diffs against `results/legacy/`, and asserts exact parity with manuscript tables), `10b_chrono7m_lomo_and_slice_summary.csv`, `10c_split_provenance_verification.csv`
 
 ### 7. Final Manuscript Table-by-Table & Figure Mapping
@@ -173,6 +173,6 @@ All primary CSVs below are unified to the final manuscript's deterministic tie-b
 
 - **Huber severity parameter:** LightGBM 4.6.0 `alpha = 0.9` is explicitly set inside the Huber branch (matching the raw-data verification in `results/jtaer_r2/09a_huber_alpha_verification.csv`).
 - **Focal occurrence gradient modes:** Selectable via `focal_objective(gamma, exact_gradient=False)` (default: `focal-style gradient reweighting`) vs. `exact_gradient=True` (`exact focal gradient with the same Hessian approximation`), verified across 30 combinations against central finite differences in `results/jtaer_r2/09b_focal_gradient_verification.csv`.
-- **Queue tie-break rule:** Unified across all primary and Round-2 modules via `metrics.monitoring_topk_indices` (descending score, ascending `orig_idx`), dynamically verified across 56 manuscript-to-CSV assertions in `results/jtaer_r2/10a_manuscript_tie_break_audit.csv`.
+- **Queue tie-break rule:** Unified across all primary and Round-2 modules via `metrics.monitoring_topk_indices` (descending score, ascending `orig_idx`), dynamically verified across 223 manuscript-to-CSV assertions in `results/jtaer_r2/10a_manuscript_tie_break_audit.csv`.
 
 See `docs/REPRODUCIBILITY_MAP.md` and `docs/JTAER_R2_REPRODUCIBILITY.md` for full configuration details, paper-to-code model naming, and the 36-column feature dictionary.

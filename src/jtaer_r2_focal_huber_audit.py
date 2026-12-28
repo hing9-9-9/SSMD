@@ -748,7 +748,19 @@ def main() -> None:
     c13_sum, c13_paired = run_part_3_contemp13m(df, types, split_map)
     c7_sum, c7_within, c7_flg = run_part_4_chrono7m(df, types)
 
-    # Update r2_master_summary.json cleanly
+    def _clean_json(obj):
+        if isinstance(obj, dict):
+            return {k: _clean_json(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_clean_json(v) for v in obj]
+        if isinstance(obj, (float, np.floating)):
+            val = float(obj)
+            return None if not np.isfinite(val) else val
+        if isinstance(obj, np.integer):
+            return int(obj)
+        return obj
+
+    # Update r2_master_summary.json cleanly (strict RFC-8259 JSON, no NaN/Inf)
     p_json = OUT_DIR / "r2_master_summary.json"
     if p_json.exists():
         master = json.loads(p_json.read_text(encoding="utf-8"))
@@ -759,7 +771,7 @@ def main() -> None:
             "chrono7m_summary": c7_sum[["model", "grad_mode", "calibration", "best_iteration", "auc", "ap", "ece_width", "cap5_share", "a_miss5_krw", "cap10_share", "a_miss10_krw", "a_cap_5to10_m"]].to_dict(orient="records"),
             "chrono7m_flg_minus_g1_means": c7_flg[c7_flg["month"] == "MEAN_7M"][["comparison", "calibration", "delta_auc", "delta_ap", "delta_ece", "delta_cap5_pp", "delta_a_miss5_m", "delta_cap10_pp", "delta_a_miss10_m", "months_a_miss5_worsened", "months_a_miss10_worsened"]].to_dict(orient="records"),
         }
-        p_json.write_text(json.dumps(master, indent=2) + "\n", encoding="utf-8")
+        p_json.write_text(json.dumps(_clean_json(master), indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
     print("\n=== PART 1: HUBER ALPHA=0.9 VERIFICATION (09a) ===")
     print(huber_df.to_string(index=False))
