@@ -385,7 +385,7 @@ def load_internal_frame(config_id: str) -> pd.DataFrame:
         if not frame.empty:
             return _attach_gap_columns(frame, PREDICTIONS_DIR, config_id)
 
-    for result_dir in sorted(path for path in RESULTS_ROOT.iterdir() if path.is_dir()):
+    for result_dir in sorted(path for path in RESULTS_ROOT.iterdir() if path.is_dir() and not path.name.startswith("legacy")):
         detail_path = result_dir / "detail.csv"
         pred_dir = result_dir / "predictions"
         if not detail_path.exists():

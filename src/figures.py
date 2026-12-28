@@ -199,6 +199,8 @@ def type_a_gap():
 
 
 def main():
+    import argparse
+    argparse.ArgumentParser(description="Generate reported-result figures from consolidated result CSVs.").parse_args()
     submission_frontier()
     two_part_tradeoff()
     type_a_gap()

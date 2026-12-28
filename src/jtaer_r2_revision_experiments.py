@@ -1377,7 +1377,15 @@ def main(argv: list[str] | None = None) -> None:
         master["stage_8"] = run_stage_8(df, types, split_map)
 
     master["elapsed_sec"] = round(time.time() - t_start, 2)
-    master_path.write_text(json.dumps(master, indent=2))
+    def _clean_json(obj):
+        if isinstance(obj, float) and not np.isfinite(obj):
+            return None
+        if isinstance(obj, dict):
+            return {k: _clean_json(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_clean_json(v) for v in obj]
+        return obj
+    master_path.write_text(json.dumps(_clean_json(master), indent=2, allow_nan=False) + "\n")
     log(f"Completed stages {stages} in {master['elapsed_sec']}s -> {OUT_DIR}")
 
 

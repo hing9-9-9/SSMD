@@ -446,4 +446,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+    argparse.ArgumentParser(description="Run chronological external-flag paired audit (Table 9/A13) and 39-split F1 audit (Table A11).").parse_args()
     main()

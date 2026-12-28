@@ -780,4 +780,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+    argparse.ArgumentParser(description="Run Huber alpha=0.9 verification, 30-point focal derivative check, and 13m/7m gradient audits (Table A14).").parse_args()
     main()

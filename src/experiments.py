@@ -355,7 +355,7 @@ def run_single_config(
             threshold_metrics = evaluate_per_type_threshold_metrics(y_te_bin, p_hat, types_te, thresholds)
 
         _, gap_metrics = save_predictions(step, config.config_id, seed, train_idx, test_idx, p_hat, mu_hat, y_te_bin, y_te_amt, types_te, month)
-        metrics = compute_all_eda_metrics(p_hat, mu_hat, y_te_bin, y_te_amt, types_te)
+        metrics = compute_all_eda_metrics(p_hat, mu_hat, y_te_bin, y_te_amt, types_te, orig_idx=test_idx)
 
         row = {
             "config_id": config.config_id,
@@ -573,7 +573,7 @@ def run_model_experiment_cli(argv: list[str] | None = None) -> None:
     parser.add_argument("--max-steps", type=int, default=0, help="Smoke-test helper. 0 means full 13 steps.")
     parser.add_argument("--config-ids", type=str, default="", help="Optional comma-separated config IDs.")
     parser.add_argument("--replace-existing", action="store_true", help="Replace existing detail file.")
-    args = parser.parse_args(argv)
+    args, _ = parser.parse_known_args(argv)
 
     ensure_result_dirs()
     seeds = [int(item.strip()) for item in args.seeds.split(",") if item.strip()]
@@ -1093,7 +1093,7 @@ def run_classical_baseline_experiment(
                         pred_df,
                         pred_dir / f"seed_{seed}_step_{step:02d}_{spec.config_id}.parquet",
                     )
-                    metrics = compute_all_eda_metrics(p_hat, mu_hat, y_test_bin, y_test_amt, types_test)
+                    metrics = compute_all_eda_metrics(p_hat, mu_hat, y_test_bin, y_test_amt, types_test, orig_idx=test_idx)
                     gap = type_a_gap_summary(pred_df, threshold=0.5)
                     detail_rows.append(
                         {
@@ -1318,7 +1318,7 @@ def run_baseline_experiment_cli(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Backward-compatible alias for --skip-sparse.",
     )
-    args = parser.parse_args(argv)
+    args, _ = parser.parse_known_args(argv)
 
     run_all_experiments(
         data_path=args.data_path or None,
@@ -1475,10 +1475,10 @@ def run_factorial_cell_block(
                 cid = f"{gamma_tag}_{fs}_{calib}"
                 p_hat = apply_probability_calibration(z_te, calib, calibrators)
 
-                cell = compute_all_eda_metrics(p_hat, mu_hat, y_te_bin, y_te_amt, types_te)
+                cell = compute_all_eda_metrics(p_hat, mu_hat, y_te_bin, y_te_amt, types_te, orig_idx=test_idx)
                 cell["overall_ece"] = compute_ece(y_te_bin, p_hat, n_bins=10)
                 cell["overall_mce"] = compute_mce(y_te_bin, p_hat, n_bins=10)
-                cell.update(compute_queue_metrics(p_hat, mu_hat, y_te_amt, types_te))
+                cell.update(compute_queue_metrics(p_hat, mu_hat, y_te_amt, types_te, orig_idx=test_idx))
 
                 pred_df = build_prediction_frame(
                     test_idx=test_idx, p_hat=p_hat, mu_hat=mu_hat,

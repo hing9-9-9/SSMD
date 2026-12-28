@@ -251,4 +251,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import argparse
+    argparse.ArgumentParser(description="Run Stage 6B expanding-window 3-seed chronological benchmark (Table 9).").parse_args()
     main()

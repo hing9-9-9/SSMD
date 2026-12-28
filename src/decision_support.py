@@ -578,7 +578,6 @@ def compute_dynamic_type_a_window_analysis(
             p_score = pred["p_hat"].to_numpy(dtype=float)
             y_binary = pred["y_binary"].to_numpy(dtype=int)
             y_amount = pred["y_amount"].to_numpy(dtype=float)
-            order = np.argsort(score)[::-1]
             n = len(pred)
 
             for window in windows:
@@ -590,8 +589,7 @@ def compute_dynamic_type_a_window_analysis(
                 dyn_aw_auc = compute_aw_auc(y_binary[is_dyn_a], p_score[is_dyn_a], y_amount[is_dyn_a])
                 dyn_aw_auc_winsor = _compute_aw_auc_winsorized(y_binary[is_dyn_a], p_score[is_dyn_a], y_amount[is_dyn_a])
                 for frac in k_fracs:
-                    k = max(1, int(np.ceil(frac * n)))
-                    top = order[:k]
+                    top = monitoring_topk_indices(score, orig_idx, frac)
                     top_dyn = is_dyn_a[top]
                     dyn_captured = float(np.maximum(y_amount[top][top_dyn], 0.0).sum())
                     rows.append({
@@ -1331,11 +1329,13 @@ def compute_governance_slice_audit(
             ).copy()
             pred[DEMO_COLS] = demo.iloc[pred["orig_idx"].to_numpy(dtype=int)].reset_index(drop=True)
             score = pred["eda_pred"].to_numpy(dtype=float)
+            orig_idx = pred["orig_idx"].to_numpy(dtype=int)
             n = len(pred)
             for frac in k_fracs:
-                k = max(1, int(np.ceil(float(frac) * n)))
+                top_idx = monitoring_topk_indices(score, orig_idx, float(frac))
+                k = int(len(top_idx))
                 selected = np.zeros(n, dtype=bool)
-                selected[np.argsort(score)[::-1][:k]] = True
+                selected[top_idx] = True
                 pred_k = pred.copy()
                 pred_k["selected"] = selected
                 for axis in DEMO_COLS:
@@ -1440,7 +1440,7 @@ def _merge_combined_csv(out_dir: Path, filename: str, sections: list[tuple[str, 
     new = pd.concat(frames, ignore_index=True, sort=False) if frames else pd.DataFrame()
     path = out_dir / filename
     if path.exists():
-        prev = pd.read_csv(path)
+        prev = pd.read_csv(path, low_memory=False)
         if "source_table" in prev.columns:
             replaced = {s for s, _ in sections}
             prev = prev[~prev["source_table"].astype(str).isin(replaced)]
@@ -1498,7 +1498,8 @@ def compute_factorial_policy_analysis() -> tuple[pd.DataFrame, pd.DataFrame, pd.
             y = frame["y_amount"].to_numpy(dtype=float)
             is_a = frame["type"].to_numpy() == "A"
             n = len(y)
-            order = np.argsort(-score, kind="stable")
+            orig_idx = frame["orig_idx"].to_numpy(dtype=int) if "orig_idx" in frame.columns else np.arange(n, dtype=int)
+            order = np.lexsort((orig_idx, -score))
             y_sorted = y[order]
             cum_y = np.cumsum(y_sorted)
             total_y = float(y.sum())
@@ -1506,7 +1507,7 @@ def compute_factorial_policy_analysis() -> tuple[pd.DataFrame, pd.DataFrame, pd.
             n_low_a = int(low_a_pos.sum())
             cum_low_a = np.cumsum(low_a_pos[order].astype(float))
             for k_frac in POLICY_K_GRID:
-                k = max(1, int(round(k_frac * n)))
+                k = min(n, max(1, int(np.ceil(k_frac * n))))
                 curve_rows.append({
                     "config_id": cid,
                     "seed": int(frame["_seed"].iloc[0]),
@@ -1601,10 +1602,11 @@ def _temporal_calibration_metric_row(
         "step": int(test["step"].iloc[0]),
         "month": str(test["target_month"].iloc[0]),
     }
-    row.update(compute_all_eda_metrics(p_hat, mu_hat, y_bin, y_amt, types))
+    orig_idx = test["orig_idx"].to_numpy(dtype=int) if "orig_idx" in test.columns else np.arange(len(y_amt), dtype=int)
+    row.update(compute_all_eda_metrics(p_hat, mu_hat, y_bin, y_amt, types, orig_idx=orig_idx))
     row["overall_ece"] = compute_ece(y_bin, p_hat, n_bins=10)
     row["overall_mce"] = compute_mce(y_bin, p_hat, n_bins=10)
-    row.update(compute_queue_metrics(p_hat, mu_hat, y_amt, types))
+    row.update(compute_queue_metrics(p_hat, mu_hat, y_amt, types, orig_idx=orig_idx))
     return row
 
 
@@ -1744,6 +1746,8 @@ def compute_calibrator_transfer_check() -> tuple[pd.DataFrame, pd.DataFrame]:
                 y_amt = cur["y_amount"].to_numpy(dtype=float)
                 types = cur["type"].to_numpy(dtype=str)
 
+                orig_idx = cur["orig_idx"].to_numpy(dtype=int) if "orig_idx" in cur.columns else np.arange(len(y_amt), dtype=int)
+
                 def emit(variant: str, p_hat: np.ndarray) -> None:
                     row = {
                         "base_config": base,
@@ -1756,7 +1760,7 @@ def compute_calibrator_transfer_check() -> tuple[pd.DataFrame, pd.DataFrame]:
                             y_amt[types == "A"] - (p_hat * mu)[types == "A"]
                         ))),
                     }
-                    row.update(compute_queue_metrics(p_hat, mu, y_amt, types))
+                    row.update(compute_queue_metrics(p_hat, mu, y_amt, types, orig_idx=orig_idx))
                     rows.append(row)
 
                 if step >= 1:

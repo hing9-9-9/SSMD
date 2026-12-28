@@ -231,7 +231,12 @@ def _compute_mbe(y_true: np.ndarray, y_pred: np.ndarray) -> float:
     return float(np.mean(y_pred - y_true))
 
 
-def _compute_capture_at_k(y_true: np.ndarray, y_score: np.ndarray, k_frac: float) -> float:
+def _compute_capture_at_k(
+    y_true: np.ndarray,
+    y_score: np.ndarray,
+    k_frac: float,
+    orig_idx: np.ndarray | None = None,
+) -> float:
     yt = np.asarray(y_true, dtype=float)
     score = np.asarray(y_score, dtype=float)
     valid = np.isfinite(yt) & np.isfinite(score)
@@ -242,8 +247,12 @@ def _compute_capture_at_k(y_true: np.ndarray, y_score: np.ndarray, k_frac: float
     total = float(np.sum(np.maximum(yt, 0.0)))
     if total <= 0:
         return float("nan")
-    k = max(1, int(np.ceil(k_frac * len(yt))))
-    top_idx = np.argsort(score)[::-1][:k]
+    if orig_idx is not None:
+        oi = np.asarray(orig_idx)[valid]
+        top_idx = monitoring_topk_indices(score, oi, k_frac)
+    else:
+        k = max(1, int(np.ceil(k_frac * len(yt))))
+        top_idx = np.argsort(score)[::-1][:k]
     captured = float(np.sum(np.maximum(yt[top_idx], 0.0)))
     return float(captured / total)
 
@@ -254,9 +263,11 @@ def compute_all_eda_metrics(
     y_true_binary: np.ndarray,
     y_true_amount: np.ndarray,
     types: np.ndarray,
+    orig_idx: np.ndarray | None = None,
 ) -> dict[str, float]:
     result: dict[str, float] = {}
     eda_pred = p_hat * mu_hat
+    oi_arr = np.asarray(orig_idx) if orig_idx is not None else None
 
     cls_metrics = compute_all_classification_metrics(y_true_binary, p_hat)
     for key, value in cls_metrics.items():
@@ -271,8 +282,8 @@ def compute_all_eda_metrics(
     result["overall_pinball_q90"] = _compute_pinball(y_true_amount, eda_pred, 0.9)
     result["overall_bias_ratio"] = _compute_bias_ratio(y_true_amount, eda_pred)
     result["overall_mbe"] = _compute_mbe(y_true_amount, eda_pred)
-    result["overall_capture_at_5"] = _compute_capture_at_k(y_true_amount, eda_pred, 0.05)
-    result["overall_capture_at_10"] = _compute_capture_at_k(y_true_amount, eda_pred, 0.10)
+    result["overall_capture_at_5"] = _compute_capture_at_k(y_true_amount, eda_pred, 0.05, orig_idx=oi_arr)
+    result["overall_capture_at_10"] = _compute_capture_at_k(y_true_amount, eda_pred, 0.10, orig_idx=oi_arr)
     result["overall_crps"] = compute_crps_discrete(p_hat, mu_hat, y_true_amount)
     result["overall_aw_auc"] = compute_aw_auc(y_true_binary, p_hat, y_true_amount)
     result["overall_aw_auc_log"] = compute_aw_auc_log(y_true_binary, p_hat, y_true_amount)
@@ -314,8 +325,9 @@ def compute_all_eda_metrics(
         result[f"{t}_pinball_q90"] = _compute_pinball(y_amt_t, eda_t, 0.9)
         result[f"{t}_bias_ratio"] = _compute_bias_ratio(y_amt_t, eda_t)
         result[f"{t}_mbe"] = _compute_mbe(y_amt_t, eda_t)
-        result[f"{t}_capture_at_5"] = _compute_capture_at_k(y_amt_t, eda_t, 0.05)
-        result[f"{t}_capture_at_10"] = _compute_capture_at_k(y_amt_t, eda_t, 0.10)
+        oi_t = oi_arr[mask] if oi_arr is not None else None
+        result[f"{t}_capture_at_5"] = _compute_capture_at_k(y_amt_t, eda_t, 0.05, orig_idx=oi_t)
+        result[f"{t}_capture_at_10"] = _compute_capture_at_k(y_amt_t, eda_t, 0.10, orig_idx=oi_t)
         result[f"{t}_crps"] = compute_crps_discrete(p_t, mu_t, y_amt_t)
         result[f"{t}_aw_auc"] = compute_aw_auc(y_bin_t, p_t, y_amt_t)
         result[f"{t}_aw_auc_log"] = compute_aw_auc_log(y_bin_t, p_t, y_amt_t)
@@ -328,11 +340,13 @@ def compute_one_stage_amount_metrics(
     y_true_binary: np.ndarray,
     y_true_amount: np.ndarray,
     types: np.ndarray,
+    orig_idx: np.ndarray | None = None,
 ) -> dict[str, float]:
     from sklearn.metrics import average_precision_score, roc_auc_score
 
     result: dict[str, float] = {}
     score = np.maximum(np.asarray(amount_pred, dtype=float), 0.0)
+    oi_arr = np.asarray(orig_idx) if orig_idx is not None else None
     y_bin = np.asarray(y_true_binary, dtype=int)
     if len(np.unique(y_bin)) < 2 or y_bin.sum() == 0:
         result["overall_auc_roc"] = np.nan
@@ -345,8 +359,8 @@ def compute_one_stage_amount_metrics(
     result["overall_rmse"] = float(np.sqrt(np.mean((y_true_amount - score) ** 2)))
     result["overall_mae"] = float(np.mean(np.abs(y_true_amount - score)))
     result["overall_wape"] = _compute_wape(y_true_amount, score)
-    result["overall_capture_at_5"] = _compute_capture_at_k(y_true_amount, score, 0.05)
-    result["overall_capture_at_10"] = _compute_capture_at_k(y_true_amount, score, 0.10)
+    result["overall_capture_at_5"] = _compute_capture_at_k(y_true_amount, score, 0.05, orig_idx=oi_arr)
+    result["overall_capture_at_10"] = _compute_capture_at_k(y_true_amount, score, 0.10, orig_idx=oi_arr)
     result["overall_aw_auc"] = compute_aw_auc(y_true_binary, score, y_true_amount)
     result["overall_aw_auc_log"] = compute_aw_auc_log(y_true_binary, score, y_true_amount)
 
@@ -388,8 +402,9 @@ def compute_one_stage_amount_metrics(
         result[f"{t}_rmse"] = float(np.sqrt(np.mean((y_amt_t - score_t) ** 2)))
         result[f"{t}_mae"] = float(np.mean(np.abs(y_amt_t - score_t)))
         result[f"{t}_wape"] = _compute_wape(y_amt_t, score_t)
-        result[f"{t}_capture_at_5"] = _compute_capture_at_k(y_amt_t, score_t, 0.05)
-        result[f"{t}_capture_at_10"] = _compute_capture_at_k(y_amt_t, score_t, 0.10)
+        oi_t = oi_arr[mask] if oi_arr is not None else None
+        result[f"{t}_capture_at_5"] = _compute_capture_at_k(y_amt_t, score_t, 0.05, orig_idx=oi_t)
+        result[f"{t}_capture_at_10"] = _compute_capture_at_k(y_amt_t, score_t, 0.10, orig_idx=oi_t)
         result[f"{t}_aw_auc"] = compute_aw_auc(y_bin_t, score_t, y_amt_t)
         result[f"{t}_aw_auc_log"] = compute_aw_auc_log(y_bin_t, score_t, y_amt_t)
 
@@ -409,10 +424,13 @@ def compute_queue_metrics(
     fractions: tuple[float, ...] = QUEUE_FRACTIONS,
     recovery_rate: float = QUEUE_RECOVERY_RATE,
     review_cost: float = QUEUE_REVIEW_COST,
+    orig_idx: np.ndarray | None = None,
 ) -> dict[str, float]:
     """Top-k queue metrics plus the closed-form decision-rule queue on p*mu.
 
-    The fixed top-k metrics match the manuscript's capacity-constrained scenario.
+    The fixed top-k metrics match the manuscript's capacity-constrained scenario
+    (descending score, ascending orig_idx tie-break via monitoring_topk_indices
+    when orig_idx is supplied).
     The decision-rule queue includes accounts with r*p*mu >= c; its realized value
     depends on the score level, not only its ranking, so it is sensitive to
     occurrence-probability calibration.
@@ -422,13 +440,17 @@ def compute_queue_metrics(
     is_a = np.asarray(types) == "A"
     total_amt = float(y.sum())
     total_a_amt = float(y[is_a].sum())
-    order = np.argsort(-score, kind="stable")
+    order = None if orig_idx is not None else np.argsort(-score, kind="stable")
 
     out: dict[str, float] = {}
     for frac in fractions:
-        k = max(1, int(round(frac * len(y))))
         tag = f"{int(frac * 100)}"
-        top = order[:k]
+        if orig_idx is not None:
+            top = monitoring_topk_indices(score, np.asarray(orig_idx), frac)
+            k = int(len(top))
+        else:
+            k = max(1, int(round(frac * len(y))))
+            top = order[:k]
         in_top = np.zeros(len(y), dtype=bool)
         in_top[top] = True
         captured = float(y[in_top].sum())
