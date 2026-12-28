@@ -1,6 +1,6 @@
 # JTAER-4555309 Round-2 Reproducibility & Audit Supplement
 
-This document maps the Round-2 revision analyses (December 2026) to executable commands, software versions, random seeds, feature definitions, and output tables under `results/jtaer_r2/` without modifying any original tracked CSVs under `results/`.
+This document maps the Round-2 revision analyses (December 2026) to executable commands, software versions, random seeds, feature definitions, and output tables under `results/jtaer_r2/` without modifying any original tracked CSVs under `results/`. Both `data/card_transaction_SSMD.csv` (184,190 customers × 36 columns) and `data/splits/seed_target_month_splits.csv` (39 outer splits) are tracked directly in the public repository under institutional public-release authorization, so every command below executes end-to-end from a fresh clone.
 
 ## Software Environment & Seeds
 - **Runtime**: Primary runs on Python `3.13.11`, LightGBM `4.6.0`, scikit-learn `1.8.0`, NumPy `2.3.5`, pandas `2.3.3`, statsmodels, pyarrow, scipy; public aggregation and synthetic verification additionally confirmed compatible on Python `3.12.16` and pandas `2.2.3` (with LightGBM `4.6.0`, scikit-learn `1.8.0`, NumPy `2.3.5`).
@@ -10,10 +10,10 @@ This document maps the Round-2 revision analyses (December 2026) to executable c
 
 ## Executable Commands
 ```bash
-# 1. Self-contained synthetic reproducibility demo (no institutional data required)
+# 1. Fast standalone synthetic smoke test (<10s)
 python src/synthetic_demo.py --out results/jtaer_r2/synthetic_demo
 
-# 2. Full 8-stage Round-2 empirical audit and revision experiments
+# 2. Full 8-stage Round-2 empirical audit and revision experiments (runs directly on included data/card_transaction_SSMD.csv)
 python src/jtaer_r2_revision_experiments.py --stage all
 
 # 3. Three-seed strict chronological expanding-window benchmark (201901..t-1 summaries, out-of-time lag_iso)
@@ -25,7 +25,7 @@ python src/jtaer_r2_prof_kim_followup.py
 # 5. Huber alpha=0.9 raw-data audit, 30-combo focal derivative verification, and 13m + 7m exact-focal-gradient comparison (Table A14)
 python src/jtaer_r2_focal_huber_audit.py
 
-# 6. LOMO & 5%->10% slice sensitivity, manuscript tie-break reconciliation, and aggregate k-anonymity audit (10a/10b/10c)
+# 6. LOMO & 5%->10% slice sensitivity, manuscript tie-break reconciliation, and 39/39 split-hash verification (10a/10b/10c)
 python src/jtaer_r2_dec28_audit.py
 ```
 
@@ -57,4 +57,4 @@ python src/jtaer_r2_dec28_audit.py
 - **Table A12** (p. 33, Appendix A.9): `results/jtaer_r2/08_hyperparam_depth_sensitivity.csv` (Panel A: depths `4/15`, `5/31`, `6/63`) & `05_disjoint_es_cal_3way.csv` (Panel B: customer-disjoint `60/10/10` vs. shared `64/16` inner split).
 - **Table A13** (p. 34, Appendix A.10): `results/jtaer_r2/06f_chronological_flg_monthly_paired.csv` & `06g_chronological_flg_cell_detail.csv` (7-month paired `TP_F20_Flg − TP_F20_G1` chronological differences under `none` and `lag_iso`, plus 9-column external-encoding check).
 - **Table A14** (p. 35, Appendix A.11): `results/jtaer_r2/09a_huber_alpha_verification.csv` (Huber `alpha = 0.9` raw-data verification), `09b_focal_gradient_verification.csv` (30-combination central finite-difference verification), `09c/09d/09e_contemp13m_focal_grad_*.csv` (13-month 39-split exact-focal-gradient comparison), `09f/09g/09h/09i_chrono7m_*.csv` (7-month chronological `TP_F20_G1` vs. `TP_F20_Flg` exact-focal-gradient comparison), & `10b_chrono7m_lomo_and_slice_summary.csv` (leave-one-month-out sensitivity & 5%→10% marginal capture summary).
-- **Queue Tie-Break & Privacy Audits**: `results/jtaer_r2/10a_manuscript_tie_break_audit.csv` documents the unification of all manuscript queue metrics (including 6 legacy cells in `Table 7`, `Table A8`, and `Table A10`) to `metrics.monitoring_topk_indices` (descending score, ascending `orig_idx` tie-break) without altering legacy tracked Round-1 CSVs; `results/jtaer_r2/10c_panel_reidentification_risk_summary.csv` reports aggregate `k`-anonymity counts explaining why the 184,190-customer panel remains restricted.
+- **Queue Tie-Break & Split-Provenance Verification**: `results/jtaer_r2/10a_manuscript_tie_break_audit.csv` documents the unification of all manuscript queue metrics (including 6 legacy cells in `Table 7`, `Table A8`, and `Table A10`) to `metrics.monitoring_topk_indices` (descending score, ascending `orig_idx` tie-break) without altering legacy tracked Round-1 CSVs; `results/jtaer_r2/10c_split_provenance_verification.csv` verifies 39/39 exact reproduction of `data/splits/seed_target_month_splits.csv` from `data/card_transaction_SSMD.csv` via `data.build_shared_split_map`.

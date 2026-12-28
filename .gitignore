@@ -22,6 +22,7 @@ archive/
 
 # Generated account-level predictions and local working files
 results/internal/predictions/
+results/factorial/predictions/
 *.parquet
 *.csv.gz
 cache/
@@ -37,7 +38,6 @@ tmp/
 *.out
 *.synctex.gz
 
-# Exclude restricted institutional panel, split provenance, and factorial predictions.
-data/card_transaction_SSMD.csv
-data/splits/seed_target_month_splits.csv
-results/factorial/predictions/
+# Keep the de-identified analysis-ready review panel and split provenance tracked.
+!data/card_transaction_SSMD.csv
+!data/splits/seed_target_month_splits.csv

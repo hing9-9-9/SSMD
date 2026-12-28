@@ -1,6 +1,6 @@
 # SSMD Review Package
 
-This repository contains the SSMD source code, a self-contained runnable synthetic demonstration script (`src/synthetic_demo.py`), reported-result figures, and aggregate CSV outputs needed to reproduce or audit the reported experiments. Restricted institutional panel files are not hosted publicly and are provided only upon reasonable request subject to contractual and privacy restrictions (see below).
+This repository contains the complete de-identified 184,190-customer analysis-ready panel (`data/card_transaction_SSMD.csv`, publicly released under institutional authorization), the 39-split provenance manifest (`data/splits/seed_target_month_splits.csv`), all SSMD source code and Round-2 audit scripts (`src/`), a fast standalone synthetic smoke-test (`src/synthetic_demo.py`), reported-result figures, and cell-level/summary CSV outputs (`results/`) needed to reproduce every table and figure end-to-end from a fresh clone.
 
 ## Repository Contents
 
@@ -10,12 +10,11 @@ This repository contains the SSMD source code, a self-contained runnable synthet
 - `docs/REPRODUCIBILITY_MAP.md`: mapping from baseline reported result families to commands and output files.
 - `docs/JTAER_R2_REPRODUCIBILITY.md`: Round-2 table-to-artifact mapping (`Tables 1–10`, `Tables A1–A14`), software versions, seeds, Huber `alpha = 0.9` / focal gradient mode options, and 36-column feature dictionary.
 
-These two restricted data files are excluded from the public repository and may be provided by the corresponding author upon reasonable request, subject to institutional and external credit-bureau disclosure restrictions and longitudinal re-identification safeguards (see `docs/DATASET.md`; `results/jtaer_r2/10c_panel_reidentification_risk_summary.csv` reports aggregate uniqueness counts):
-- `data/card_transaction_SSMD.csv`: de-identified analysis-ready panel (99.77% of positive-balance customers are `k = 1` unique longitudinal trajectories even after identifier removal, precluding open public redistribution without formal anonymization approval and dual issuer/CB consent).
-- `data/splits/seed_target_month_splits.csv`: seed-target-month split provenance (exact 39 outer splits are deterministically defined in code by `data.build_shared_split_map`).
+Included analysis data and split provenance (publicly distributed with institutional authorization; see `docs/DATASET.md`):
+- `data/card_transaction_SSMD.csv`: de-identified 184,190-customer, 36-column analysis-ready panel (synthetic row-order `account_id`/`member_id`, generalized `cb_flag_1`..`cb_flag_7`; raw institutional identifiers excluded).
+- `data/splits/seed_target_month_splits.csv`: 39 seed–target-month split provenance manifest (`train_index_hash` / `test_index_hash` deterministically reproduced 39/39 by `data.build_shared_split_map` and verified in `results/jtaer_r2/10c_split_provenance_verification.csv`).
 
-
-Excluded by design: raw institutional data, external validation code/results, archive files, runtime caches, prediction parquet files, account-level sample exports, build logs, and unused figures.
+Excluded by design: raw institutional extracts and raw identifiers, external validation code/results, archive files, runtime caches, regenerable intermediate prediction `.parquet` files (recreated locally under `results/internal/predictions/` and `results/factorial/predictions/`), build logs, and unused figures.
 
 ## Setup
 
@@ -65,15 +64,15 @@ Included CSV outputs:
 - `results/type_a_gap/summary.csv`
 - `results/type_a_gap/detail.csv`
 
-## Round-2 Revision Audits & Synthetic Reproducibility Demo
+## Round-2 Revision Audits & Fast Synthetic Smoke Test
 
-To verify the full taxonomy, two-part/Tweedie training, isotonic calibration, past-only scaling, and replacement-list audit workflow **without** institutional data, run the standalone synthetic demo:
+For a quick (<10s) standalone smoke test of the full taxonomy, two-part/Tweedie training, isotonic calibration, past-only scaling, and replacement-list audit workflow on synthetic data, run:
 
 ```bash
 python src/synthetic_demo.py --out results/jtaer_r2/synthetic_demo
 ```
 
-With the restricted panel available locally, the Round-2 audit suite reproduces all Round-2 tables under `results/jtaer_r2/` without modifying any original tracked CSVs in `results/`:
+Using the included `data/card_transaction_SSMD.csv` and `data/splits/seed_target_month_splits.csv`, the Round-2 audit suite reproduces all Round-2 tables under `results/jtaer_r2/` directly from a fresh clone without modifying any original tracked CSVs in `results/`:
 
 ```bash
 python src/jtaer_r2_revision_experiments.py --stage all

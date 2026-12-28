@@ -1,10 +1,10 @@
-"""Dec 28 JTAER-4555309 audit: LOMO & 5%-10% slice sensitivity, tie-break audit, and aggregate k-anonymity check.
+"""Dec 28 JTAER-4555309 audit: LOMO & 5%-10% slice sensitivity, tie-break audit, and 39-split provenance check.
 
 - Never modifies any legacy CSV under results/ or results/jtaer_r2/01..09*.csv.
-- Produces strictly aggregate, privacy-safe summary CSVs:
+- Produces strictly aggregate / provenance CSVs:
     10a_manuscript_tie_break_audit.csv
     10b_chrono7m_lomo_and_slice_summary.csv
-    10c_panel_reidentification_risk_summary.csv (skipped cleanly if restricted panel is absent)
+    10c_split_provenance_verification.csv
 """
 from __future__ import annotations
 
@@ -20,6 +20,15 @@ RESULTS_R2 = REPO_ROOT / "results" / "jtaer_r2"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from data import (  # noqa: E402
+    INITIAL_WINDOW,
+    MONTH_COLS,
+    build_shared_split_map,
+    build_target,
+    index_hash,
+    load_panel_data,
+    make_split_id,
+)
 from metrics import monitoring_topk_indices  # noqa: E402
 
 
@@ -216,63 +225,61 @@ def build_tie_break_audit() -> pd.DataFrame:
     return out_df
 
 
-def build_reidentification_risk_summary() -> pd.DataFrame | None:
-    panel_path = REPO_ROOT / "data" / "card_transaction_SSMD.csv"
-    if not panel_path.exists():
-        print("Restricted panel absent; skipping 10c_panel_reidentification_risk_summary.csv recomputation.")
-        return None
-    df = pd.read_csv(panel_path)
-    qi_all = [c for c in df.columns if c not in ("account_id", "member_id")]
-    month_cols = [c for c in qi_all if c.startswith("delinq_")]
-    ext_cols = [c for c in qi_all if c.startswith("cb_flag_")]
+def build_split_provenance_verification() -> pd.DataFrame:
+    df = load_panel_data()
+    splits_path = REPO_ROOT / "data" / "splits" / "seed_target_month_splits.csv"
+    ref = pd.read_csv(splits_path)
 
-    any_pos = (df[month_cols] > 0).any(axis=1)
-    any_ext = (df[ext_cols] > 0).any(axis=1)
-    strata = [
-        ("all_184190", pd.Series(True, index=df.index)),
-        ("any_positive_balance_25616", any_pos),
-        ("any_positive_or_ext_flag_29820", any_pos | any_ext),
-        ("all_zero_154370", ~(any_pos | any_ext)),
-    ]
-    qi_sets = [
-        ("34_cols_age_sex_25m_7cb", qi_all),
-        ("32_cols_25m_7cb", month_cols + ext_cols),
-        ("25_cols_25m_balances_only", month_cols),
-    ]
+    seeds = [42, 52, 62]
+    steps = list(range(13))
+    y_by_step = {step: build_target(df, INITIAL_WINDOW + step) for step in steps}
+    split_map = build_shared_split_map(len(df), seeds, steps, y_by_step)
 
     rows: list[dict] = []
-    for qname, qcols in qi_sets:
-        vc = df.groupby(qcols, dropna=False).size()
-        k_series = df.merge(vc.rename("k"), on=qcols, how="left")["k"]
-        for sname, mask in strata:
-            sub = k_series[mask]
-            n = int(len(sub))
-            k1 = int((sub == 1).sum())
-            klt3 = int((sub < 3).sum())
-            klt5 = int((sub < 5).sum())
-            rows.append(
-                {
-                    "qi_set": qname,
-                    "stratum": sname,
-                    "n_customers": n,
-                    "k1_count": k1,
-                    "k1_pct": round(k1 / n * 100.0, 2) if n else 0.0,
-                    "k_lt3_count": klt3,
-                    "k_lt3_pct": round(klt3 / n * 100.0, 2) if n else 0.0,
-                    "k_lt5_count": klt5,
-                    "k_lt5_pct": round(klt5 / n * 100.0, 2) if n else 0.0,
-                }
-            )
+    for _, r in ref.iterrows():
+        seed = int(r["seed"])
+        step = int(r["step"])
+        tr_idx, te_idx = split_map[(seed, step)]
+        y_step = y_by_step[step]
+        tr_hash = index_hash(tr_idx)
+        te_hash = index_hash(te_idx)
+        n_rows_ok = len(df) == int(r["n_rows"])
+        n_train_ok = len(tr_idx) == int(r["n_train"])
+        n_test_ok = len(te_idx) == int(r["n_test"])
+        pos_tr_ok = int(y_step[tr_idx].sum()) == int(r["n_positive_train"])
+        pos_te_ok = int(y_step[te_idx].sum()) == int(r["n_positive_test"])
+        tr_hash_ok = tr_hash == str(r["train_index_hash"])
+        te_hash_ok = te_hash == str(r["test_index_hash"])
+        all_ok = n_rows_ok and n_train_ok and n_test_ok and pos_tr_ok and pos_te_ok and tr_hash_ok and te_hash_ok
+        assert all_ok, f"Split provenance mismatch for {r['split_id']}: {tr_hash} vs {r['train_index_hash']}"
+        rows.append(
+            {
+                "seed": seed,
+                "step": step,
+                "target_month": MONTH_COLS[INITIAL_WINDOW + step],
+                "split_id": make_split_id(seed, step),
+                "n_rows": len(df),
+                "n_train": len(tr_idx),
+                "n_test": len(te_idx),
+                "n_positive_train": int(y_step[tr_idx].sum()),
+                "n_positive_test": int(y_step[te_idx].sum()),
+                "train_index_hash": tr_hash,
+                "test_index_hash": te_hash,
+                "exact_match": bool(all_ok),
+            }
+        )
+
     out_df = pd.DataFrame(rows)
-    out_df.to_csv(RESULTS_R2 / "10c_panel_reidentification_risk_summary.csv", index=False)
+    assert len(out_df) == 39 and bool(out_df["exact_match"].all())
+    out_df.to_csv(RESULTS_R2 / "10c_split_provenance_verification.csv", index=False)
     return out_df
 
 
 def main() -> None:
     df_10b = build_lomo_and_slice_summary()
     df_10a = build_tie_break_audit()
-    df_10c = build_reidentification_risk_summary()
-    print(f"Wrote 10a ({len(df_10a)} rows), 10b ({len(df_10b)} rows), 10c ({len(df_10c) if df_10c is not None else 0} rows).")
+    df_10c = build_split_provenance_verification()
+    print(f"Wrote 10a ({len(df_10a)} rows), 10b ({len(df_10b)} rows), 10c ({len(df_10c)}/39 split hashes verified).")
 
 
 if __name__ == "__main__":

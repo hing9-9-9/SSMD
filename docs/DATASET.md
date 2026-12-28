@@ -1,6 +1,6 @@
 # Dataset
 
-`data/card_transaction_SSMD.csv` is the de-identified analysis-ready review panel (not the raw institutional extract). Due to institutional and external credit-bureau disclosure restrictions and longitudinal re-identification risk, this file and `data/splits/seed_target_month_splits.csv` are excluded from the public repository and may be provided by the corresponding author upon reasonable request subject to applicable institutional approvals. Specifically, an aggregate `k`-anonymity check (`results/jtaer_r2/10c_panel_reidentification_risk_summary.csv`) confirms that even after removing `account_id` and `member_id`, **99.77%** (`25,556 / 25,616`) of customers with at least one positive monthly delinquency balance are `k = 1` unique longitudinal trajectories (**98.61%** even after also dropping `age_band` and `sex_code`, and **98.28%** on the 25 exact-KRW monthly balances alone). Under Korean credit-information regulations and dual card-issuer/external-bureau terms, open-internet release of such pseudonymized longitudinal records is not permitted without formal anonymization adequacy review and written dual-party release authorization. To verify the complete pipeline without institutional data, run `python src/synthetic_demo.py`; the 39 outer train/test splits are deterministically defined in code by `data.build_shared_split_map`, and all 675 month–seed evaluation rows (`09c` and `09i`) are hosted publicly under `results/jtaer_r2/`.
+`data/card_transaction_SSMD.csv` (`184,190` customers × `36` columns) is the de-identified analysis-ready review panel (not the raw institutional extract), and `data/splits/seed_target_month_splits.csv` is the 39-split provenance manifest (`seeds = 42, 52, 62` × `13` evaluation months `202001`–`202101`). Both files are publicly distributed in this repository under institutional public-release authorization, enabling full end-to-end replication of all reported tables and figures directly from a fresh clone. For a fast standalone smoke test, run `python src/synthetic_demo.py`.
 
 ## De-Identification
 
@@ -20,16 +20,13 @@
 
 The modeling code normalizes `delinq_YYYYMM` columns to the month-key interface used by the experiment scripts.
 
-## Split Provenance
+## Split Provenance & Deterministic Reproduction
 
-`data/splits/seed_target_month_splits.csv` records the shared seed/target-month split IDs and train/test index hashes used by the main experiments. It does not expose row membership lists.
+`data/splits/seed_target_month_splits.csv` records the 39 shared seed/target-month split IDs, sample sizes, positive counts, and SHA-256 index hashes (`train_index_hash`, `test_index_hash`) used across all main and Round-2 experiments. `data.build_shared_split_map` deterministically reconstructs the exact 39 stratified 80/20 splits directly from `data/card_transaction_SSMD.csv`, verified 39/39 by `python src/jtaer_r2_dec28_audit.py` (`results/jtaer_r2/10c_split_provenance_verification.csv`).
 
 ## Not Included in Public Repository
 
-- `data/card_transaction_SSMD.csv` (restricted panel; available upon reasonable request)
-- `data/splits/seed_target_month_splits.csv` (restricted split provenance; available upon reasonable request)
-- raw institutional extract
-- raw institutional identifiers
+- raw institutional extract and raw institutional identifiers
 - external validation datasets
-- account-level prediction parquet files
+- regenerable account-level prediction `.parquet` intermediates (recreated locally by `src/experiments.py`)
 - account-level Type A sample exports
