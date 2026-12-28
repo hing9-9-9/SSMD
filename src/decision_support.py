@@ -788,7 +788,12 @@ def _fit_temporal_tweedie(train: pd.DataFrame, test: pd.DataFrame, seed: int = 4
 
 def _temporal_metric_rows(test: pd.DataFrame, config_id: str, p_hat: np.ndarray, eda_pred: np.ndarray) -> list[dict]:
     rows: list[dict] = []
-    tmp = test[["step", "target_month", "type", "y_binary", "y_amount"]].copy()
+    cols = ["step", "target_month", "type", "y_binary", "y_amount"]
+    if "orig_idx" in test.columns:
+        cols.append("orig_idx")
+    tmp = test[cols].copy()
+    if "orig_idx" not in tmp.columns:
+        tmp["orig_idx"] = np.arange(len(tmp), dtype=int)
     tmp["p_hat"] = p_hat
     tmp["eda_pred"] = eda_pred
     for (step, month), group in tmp.groupby(["step", "target_month"], sort=True):
@@ -796,6 +801,7 @@ def _temporal_metric_rows(test: pd.DataFrame, config_id: str, p_hat: np.ndarray,
         y_amount = group["y_amount"].to_numpy(dtype=float)
         p_score = group["p_hat"].to_numpy(dtype=float)
         amount_score = group["eda_pred"].to_numpy(dtype=float)
+        orig_idx = group["orig_idx"].to_numpy(dtype=int)
         is_type_a = group["type"].astype(str).to_numpy() == "A"
         total_amount = float(np.maximum(y_amount, 0.0).sum())
         type_a_total = float(np.maximum(y_amount[is_type_a], 0.0).sum())
@@ -813,10 +819,8 @@ def _temporal_metric_rows(test: pd.DataFrame, config_id: str, p_hat: np.ndarray,
             "A_aw_auc": compute_aw_auc(y_binary[is_type_a], p_score[is_type_a], y_amount[is_type_a]),
             "A_aw_auc_winsor95": _compute_aw_auc_winsorized(y_binary[is_type_a], p_score[is_type_a], y_amount[is_type_a]),
         }
-        order = np.argsort(amount_score)[::-1]
         for frac in (0.05, 0.10):
-            k = max(1, int(np.ceil(frac * len(group))))
-            top = order[:k]
+            top = monitoring_topk_indices(amount_score, orig_idx, frac)
             captured = float(np.maximum(y_amount[top], 0.0).sum())
             top_type_a = is_type_a[top]
             type_a_captured = float(np.maximum(y_amount[top][top_type_a], 0.0).sum())

@@ -1,0 +1,13 @@
+qi_set,stratum,n_customers,k1_count,k1_pct,k_lt3_count,k_lt3_pct,k_lt5_count,k_lt5_pct
+34_cols_age_sex_25m_7cb,all_184190,184190,26040,14.14,26284,14.27,26467,14.37
+34_cols_age_sex_25m_7cb,any_positive_balance_25616,25616,25556,99.77,25616,100.0,25616,100.0
+34_cols_age_sex_25m_7cb,any_positive_or_ext_flag_29820,29820,26040,87.32,26284,88.14,26467,88.76
+34_cols_age_sex_25m_7cb,all_zero_154370,154370,0,0.0,0,0.0,0,0.0
+32_cols_25m_7cb,all_184190,184190,25446,13.82,25800,14.01,26013,14.12
+32_cols_25m_7cb,any_positive_balance_25616,25616,25261,98.61,25525,99.64,25605,99.96
+32_cols_25m_7cb,any_positive_or_ext_flag_29820,29820,25446,85.33,25800,86.52,26013,87.23
+32_cols_25m_7cb,all_zero_154370,154370,0,0.0,0,0.0,0,0.0
+25_cols_25m_balances_only,all_184190,184190,25175,13.67,25489,13.84,25595,13.9
+25_cols_25m_balances_only,any_positive_balance_25616,25616,25175,98.28,25489,99.5,25595,99.92
+25_cols_25m_balances_only,any_positive_or_ext_flag_29820,29820,25175,84.42,25489,85.48,25595,85.83
+25_cols_25m_balances_only,all_zero_154370,154370,0,0.0,0,0.0,0,0.0

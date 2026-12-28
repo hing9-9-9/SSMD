@@ -1,0 +1,12 @@
+table_id,config_id,metric,legacy_argsort_value,monitoring_topk_value,max_abs_diff_vs_09c,status,notes
+Table 4 / A4 / A7,"TP_BCE_G0, TP_F20_G0, TP_F20_G2","cap5, cap10, a_miss5, a_miss10 (468 cells)",,,0.0,already_monitoring_topk_indices,Verified exact match (0.0) across all 468 cells vs 09c.
+Table 7,TP_F20_G1,Type A missed@5 (KRW M),121.0,121.0118,0.0,already_monitoring_topk_indices,39 factorial parquets (G20_V0_none); rounded manuscript value 121.0M.
+Table 7,TP_F20_G1,Type A missed@10 (KRW M),32.9,32.9223,0.0,already_monitoring_topk_indices,39 factorial parquets (G20_V0_none); rounded manuscript value 32.9M.
+Table 7,TP_F20_Flg,Type A missed@5 (KRW M),131.6,131.5918,0.0,already_monitoring_topk_indices,39 factorial parquets (G20_V3_none); rounded manuscript value 131.6M.
+Table 7,TP_F20_Flg,Type A missed@10 (KRW M),55.0,55.048,0.0,already_monitoring_topk_indices,39 factorial parquets (G20_V3_none); rounded manuscript value 55.0M.
+Table 7,TP_F20_Drv,Type A missed@5 (KRW M),128.0,128.1396,0.09999999999999432,reconciled_to_monitoring_topk,39 factorial parquets (G20_V1_none); rounded manuscript value 128.1M.
+Table 7,TP_F20_Drv,Type A missed@10 (KRW M),37.0,37.0818,0.10000000000000142,reconciled_to_monitoring_topk,39 factorial parquets (G20_V1_none); rounded manuscript value 37.1M.
+Table A8,TP_F20_G0,Capture@10 (%),91.2623,91.3269,0.0646,reconciled_to_monitoring_topk,Updated decision_support._temporal_metric_rows to monitoring_topk_indices; manuscript updated 91.26 -> 91.33.
+Table A8,TP_F20_G2,Capture@10 (%),90.8743,91.0277,0.1534,reconciled_to_monitoring_topk,Updated decision_support._temporal_metric_rows to monitoring_topk_indices; manuscript updated 90.87 -> 91.03.
+Table A10,TP_F20_G0,Cap@5 (%),86.0418,86.0486,0.0068,reconciled_to_monitoring_topk,Updated ablation.py Cap@5 to monitoring_topk_indices; manuscript updated 86.04 -> 86.05.
+Table A10,Tweedie,Cap@5 (%),85.6914,85.6988,0.0074,reconciled_to_monitoring_topk,Updated ablation.py Cap@5 to monitoring_topk_indices; manuscript updated 85.69 -> 85.70.

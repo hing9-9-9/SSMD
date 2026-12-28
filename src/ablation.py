@@ -20,7 +20,7 @@ from data import (
     load_panel_data,
     make_split_id,
 )
-from metrics import compute_all_eda_metrics, compute_one_stage_amount_metrics
+from metrics import compute_all_eda_metrics, compute_one_stage_amount_metrics, monitoring_topk_indices
 from models import _as_float32, predict_arch_a, predict_lgbm_amount_model, train_lgbm_amount_model
 from paths import ABLATION_DIR, ensure_result_dirs
 from stats import add_multiplicity_columns, paired_bootstrap_test, paired_signflip_test
@@ -169,6 +169,10 @@ def run_ablation(
                     metrics = _select_metrics(
                         compute_all_eda_metrics(p_hat, mu_hat, y_te_bin, y_te_amt, types_te)
                     )
+                    total_amt = float(np.maximum(y_te_amt, 0.0).sum())
+                    if total_amt > 0.0:
+                        top5 = monitoring_topk_indices(p_hat * mu_hat, np.asarray(test_idx, dtype=int), 0.05)
+                        metrics["overall_capture_at_5"] = float(np.maximum(y_te_amt[top5], 0.0).sum() / total_amt)
                 else:
                     fitted = train_lgbm_amount_model(
                         X_tr,
@@ -183,6 +187,10 @@ def run_ablation(
                     metrics = _select_metrics(
                         compute_one_stage_amount_metrics(amount_pred, y_te_bin, y_te_amt, types_te)
                     )
+                    total_amt = float(np.maximum(y_te_amt, 0.0).sum())
+                    if total_amt > 0.0:
+                        top5 = monitoring_topk_indices(amount_pred, np.asarray(test_idx, dtype=int), 0.05)
+                        metrics["overall_capture_at_5"] = float(np.maximum(y_te_amt[top5], 0.0).sum() / total_amt)
 
                 rows.append({
                     **base,
