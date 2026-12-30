@@ -1,6 +1,11 @@
 # SSMD Review Package (`jtaer-4555309`)
 
-This repository contains the complete de-identified 184,190-customer analysis-ready panel (`data/card_transaction_SSMD.csv`, publicly released under institutional authorization), the 39-split provenance manifest (`data/splits/seed_target_month_splits.csv`), all SSMD source code and Round-2 audit scripts (`src/`), a fast standalone synthetic smoke test (`src/synthetic_demo.py`), reported figures (`results/figures/`), and aggregate/cell-level CSV outputs (`results/`) aligned 100% with the final revised manuscript.
+## Minor revision · jtaer-4555309-minor-v1
+
+The baseline is [686c0b2](https://github.com/hing9-9-9/SSMD/tree/686c0b235fd6ca01c52ddc1187778bec4b98ffc4). The [paired audit](docs/DUAN_REVISION.md) documents the corrected log-L2 smearing comparison in Table 6. It can run from the public panel without saved predictions. For Table A6, filter `results/jtaer_r2/03_monetary_calibration_disaggregated.csv` by model and by `axis` (month or decile). The `stratum` column identifies the 13 months or D1 through D10.
+
+
+This repository contains the complete de-identified 184,190-customer analysis-ready panel (`data/card_transaction_SSMD.csv`, publicly released under institutional authorization), the 39-split provenance manifest (`data/splits/seed_target_month_splits.csv`), all SSMD source code and Round-2 audit scripts (`src/`), a fast standalone synthetic smoke test (`src/synthetic_demo.py`), reported figures (`results/figures/`), and aggregate/cell-level CSV outputs (`results/`) for the manuscript.
 
 All fixed-capacity queue and top-$k$ capture metrics across both the primary pipeline and Round-2 scripts use the unified deterministic selector `metrics.monitoring_topk_indices` (descending predicted score, ascending original customer index `orig_idx` tie-break). Pre-unification Round-1 CSV outputs are preserved under `results/legacy/` strictly for historical comparison; all default paths under `results/` match the final manuscript.
 
@@ -146,26 +151,26 @@ All primary CSVs below are unified to the final manuscript's deterministic tie-b
 | Manuscript Element | Primary Tracked Artifact(s) | Generating Script(s) |
 |---|---|---|
 | **Table 1** (p. 8) | `results/data_profile/summary.csv` | `src/data_profile.py` |
-| **Table 2** (p. 10), **Table 10** (p. 23) | Conceptual synthesis tables (no standalone CSV) | — |
+| **Table 2** (p. 10), **Table 10** (p. 24) | Conceptual synthesis tables (no standalone CSV) | — |
 | **Table 3** (p. 12) | `results/internal/summary.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` | `src/experiments.py` (`model`, `baselines`), `src/jtaer_r2_revision_experiments.py` |
 | **Table 4** (p. 16) | `results/decision_support/summary.csv` (`budgeted_monitoring_value`) | `src/decision_support.py` |
 | **Table 5** (p. 17) | `results/factorial/summary.csv`, `results/internal/summary.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` | `src/experiments.py` (`factorial`, `baselines`), `src/jtaer_r2_revision_experiments.py` |
 | **Table 6** (p. 18) | `results/jtaer_r2/03b_severity_alternatives.csv` | `src/jtaer_r2_revision_experiments.py` |
-| **Table 7** (p. 19) | `results/factorial/summary.csv`, `results/jtaer_r2/01_leakage_and_jan_exclusion.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` | `src/experiments.py` (`factorial`), `src/jtaer_r2_revision_experiments.py` |
+| **Table 7** (p. 20) | `results/factorial/summary.csv`, `results/jtaer_r2/01_leakage_and_jan_exclusion.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` | `src/experiments.py` (`factorial`), `src/jtaer_r2_revision_experiments.py` |
 | **Table 8** (p. 20) | `results/type_a_gap/summary.csv` | `src/type_a_gap.py` |
 | **Table 9** (p. 21) | `results/jtaer_r2/06c_chronological_expanding_summary.csv`, `results/jtaer_r2/06e_chronological_flg_summary.csv` | `src/jtaer_r2_stage6b_expanding_summary.py`, `src/jtaer_r2_prof_kim_followup.py` |
-| **Table A1**, **Table A2** (p. 28) | `results/jtaer_r2/01b_leakage_audit_13m.csv`, `results/jtaer_r2/01_leakage_and_jan_exclusion.csv` | `src/jtaer_r2_revision_experiments.py` |
-| **Table A3** (p. 28) | `results/jtaer_r2/07b_table_a2_clustered.csv`, `results/jtaer_r2/07c_g0_external_matched.csv` | `src/jtaer_r2_revision_experiments.py` |
-| **Table A4** (p. 29) | `results/jtaer_r2/07_dependence_inference.csv` | `src/jtaer_r2_revision_experiments.py` |
-| **Table A5**, **Table A6** (p. 30) | `results/decision_support/summary.csv`, `results/jtaer_r2/03_monetary_calibration_disaggregated.csv` | `src/decision_support.py`, `src/jtaer_r2_revision_experiments.py` |
-| **Table A7** (p. 31) | `results/decision_support/summary.csv` (`topk_replacement_value`, `topk_replacement_utility_key`) | `src/decision_support.py` |
-| **Table A8** (p. 31) | `results/decision_support/summary.csv` (`rolling_origin_temporal_validation`) | `src/decision_support.py` |
-| **Table A9** (p. 32) | `results/jtaer_r2/04_subperiod_drift_6v7.csv`, `results/jtaer_r2/04b_subperiod_panel_stats.csv` | `src/jtaer_r2_revision_experiments.py` |
-| **Table A10** (p. 32) | `results/ablation/summary.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` | `src/ablation.py`, `src/jtaer_r2_revision_experiments.py` |
-| **Table A11** (p. 32) | `results/internal/summary.csv`, `results/jtaer_r2/02b_table_a8_f1.csv`, `results/jtaer_r2/02c_f1_protocol_reconciliation.csv` | `src/experiments.py`, `src/jtaer_r2_revision_experiments.py`, `src/jtaer_r2_prof_kim_followup.py` |
-| **Table A12** (p. 33) | `results/jtaer_r2/08_hyperparam_depth_sensitivity.csv`, `results/jtaer_r2/05_disjoint_es_cal_3way.csv` | `src/jtaer_r2_revision_experiments.py` |
-| **Table A13** (p. 34) | `results/jtaer_r2/06f_chronological_flg_monthly_paired.csv`, `results/jtaer_r2/06g_chronological_flg_cell_detail.csv` | `src/jtaer_r2_prof_kim_followup.py` |
-| **Table A14** (p. 35) | `results/jtaer_r2/09a`..`09i_*.csv`, `results/jtaer_r2/10b_chrono7m_lomo_and_slice_summary.csv` | `src/jtaer_r2_focal_huber_audit.py`, `src/jtaer_r2_dec28_audit.py` |
+| **Table A1** (p. 28), **Table A2** (p. 29) | `results/jtaer_r2/01b_leakage_audit_13m.csv`, `results/jtaer_r2/01_leakage_and_jan_exclusion.csv` | `src/jtaer_r2_revision_experiments.py` |
+| **Table A3** (p. 29) | `results/jtaer_r2/07b_table_a2_clustered.csv`, `results/jtaer_r2/07c_g0_external_matched.csv` | `src/jtaer_r2_revision_experiments.py` |
+| **Table A4** (p. 30) | `results/jtaer_r2/07_dependence_inference.csv` | `src/jtaer_r2_revision_experiments.py` |
+| **Table A5**, **Table A6** (p. 31) | `results/decision_support/summary.csv`, `results/jtaer_r2/03_monetary_calibration_disaggregated.csv` | `src/decision_support.py`, `src/jtaer_r2_revision_experiments.py` |
+| **Table A7** (p. 32) | `results/decision_support/summary.csv` (`topk_replacement_value`, `topk_replacement_utility_key`) | `src/decision_support.py` |
+| **Table A8** (p. 32) | `results/decision_support/summary.csv` (`rolling_origin_temporal_validation`) | `src/decision_support.py` |
+| **Table A9** (p. 33) | `results/jtaer_r2/04_subperiod_drift_6v7.csv`, `results/jtaer_r2/04b_subperiod_panel_stats.csv` | `src/jtaer_r2_revision_experiments.py` |
+| **Table A10** (p. 33) | `results/ablation/summary.csv`, `results/jtaer_r2/02_rare_event_ap_and_f1.csv` | `src/ablation.py`, `src/jtaer_r2_revision_experiments.py` |
+| **Table A11** (p. 33) | `results/internal/summary.csv`, `results/jtaer_r2/02b_table_a8_f1.csv`, `results/jtaer_r2/02c_f1_protocol_reconciliation.csv` | `src/experiments.py`, `src/jtaer_r2_revision_experiments.py`, `src/jtaer_r2_prof_kim_followup.py` |
+| **Table A12** (p. 34) | `results/jtaer_r2/08_hyperparam_depth_sensitivity.csv`, `results/jtaer_r2/05_disjoint_es_cal_3way.csv` | `src/jtaer_r2_revision_experiments.py` |
+| **Table A13** (p. 35) | `results/jtaer_r2/06f_chronological_flg_monthly_paired.csv`, `results/jtaer_r2/06g_chronological_flg_cell_detail.csv` | `src/jtaer_r2_prof_kim_followup.py` |
+| **Table A14** (p. 36) | `results/jtaer_r2/09a`..`09i_*.csv`, `results/jtaer_r2/10b_chrono7m_lomo_and_slice_summary.csv` | `src/jtaer_r2_focal_huber_audit.py`, `src/jtaer_r2_dec28_audit.py` |
 | **Figures 1–4** | `results/figures/monthly_target_profile.png`, `baseline_frontier.pdf`, `two_part_one_stage_tradeoff.png`, `type_a_gap.png` | `src/data_profile.py`, `src/figures.py` |
 | **Automated Parity & Split Audits** | `results/jtaer_r2/10a_manuscript_tie_break_audit.csv`, `results/jtaer_r2/10c_split_provenance_verification.csv` | `src/jtaer_r2_dec28_audit.py` |
 

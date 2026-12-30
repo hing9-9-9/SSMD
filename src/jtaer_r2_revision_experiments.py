@@ -472,6 +472,11 @@ def run_stage_2(df: pd.DataFrame, types: pd.Series, split_map: dict) -> dict:
 # ---------------------------------------------------------------------------
 # Stage 3: Disaggregated Monetary Calibration & Conditional-Mean Severity Alternatives
 # ---------------------------------------------------------------------------
+def smear_log1p(pred_log, smear_factor):
+    """Apply the factor on the 1 + Y scale, then remove the unit offset."""
+    return np.maximum(np.exp(pred_log) * smear_factor - 1.0, 0.0)
+
+
 def run_stage_3(df: pd.DataFrame, types: pd.Series, split_map: dict) -> dict:
     log("Stage 3: Disaggregated monetary calibration & conditional-mean severity alternatives")
     # 3A: Disaggregated monetary diagnostics for TP_F20i_G1, TP_BCEi_G1, TP_F05i_G1, HistMean
@@ -618,7 +623,7 @@ def run_stage_3(df: pd.DataFrame, types: pd.Series, split_map: dict) -> dict:
             resid_val = np.log1p(y_tr_amt[pos_val]) - pred_log_val
             smear_factor = float(np.mean(np.exp(np.clip(resid_val, -10.0, 10.0))))
             pred_log_te = np.clip(sev_l2["model"].predict(X_te), 0.0, sev_l2["log_upper"])
-            mu_l2_smear = np.maximum(np.expm1(pred_log_te) * smear_factor, 0.0)
+            mu_l2_smear = smear_log1p(pred_log_te, smear_factor)
             alt_cells.append({
                 "model": "TP_F20i_G1_L2Smear_Unw", "seed": seed, "step": step,
                 "scale_factor": smear_factor,
